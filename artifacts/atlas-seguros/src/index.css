@@ -113,6 +113,12 @@
 .hero-grid {
   background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
   background-size: 84px 84px;
+  transition: transform .7s cubic-bezier(.22,1,.36,1);
+  will-change: transform;
+}
+.hero-parallax-image {
+  transition: transform 1s cubic-bezier(.22,1,.36,1);
+  will-change: transform;
 }
 .reveal { animation: rise-in .75s cubic-bezier(.22,1,.36,1) both; }
 .reveal-delay-1 { animation-delay: .12s; }
@@ -130,10 +136,81 @@
 .service-card, .editorial-link, .button-atlas, .nav-link, .partner-mark {
   transition: transform .3s ease, background-color .3s ease, color .3s ease, border-color .3s ease;
 }
-.service-card:hover { transform: translateY(-6px); }
+.service-card-3d {
+  position: relative;
+  display: block;
+  min-height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.22,1,.36,1), filter .45s ease;
+  will-change: transform;
+}
+.service-card-3d:nth-child(1) { animation: card-float-one 6s ease-in-out infinite; }
+.service-card-3d:nth-child(2) { animation: card-float-two 7s ease-in-out .5s infinite; }
+.service-card-3d:nth-child(3) { animation: card-float-three 6.5s ease-in-out 1s infinite; }
+.service-card-3d:nth-child(4) { animation: card-float-four 7.5s ease-in-out .25s infinite; }
+.service-card-3d:hover {
+  z-index: 2;
+  filter: drop-shadow(0 24px 24px rgba(10,25,49,.16));
+  animation-play-state: paused;
+}
+.service-card-surface {
+  position: relative;
+  min-height: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(10,25,49,.09);
+  box-shadow: 0 12px 0 rgba(10,25,49,.035), 0 20px 40px rgba(10,25,49,.06);
+  transform: translateZ(16px);
+  transform-style: preserve-3d;
+}
+.service-card-surface::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(212,154,50,.16);
+  border-radius: .55rem;
+  pointer-events: none;
+}
+.card-depth { position: relative; z-index: 1; transform: translateZ(24px); }
+.card-sheen {
+  background: linear-gradient(120deg, transparent 25%, rgba(255,255,255,.55) 45%, transparent 65%);
+  transform: translateX(-140%) skewX(-18deg);
+  transition: transform .8s ease;
+}
+.service-card-3d:hover .card-sheen { transform: translateX(140%) skewX(-18deg); }
+@keyframes card-float-one {
+  0%, 100% { transform: translateY(0) rotateZ(-.35deg); }
+  50% { transform: translateY(-8px) rotateZ(.35deg); }
+}
+@keyframes card-float-two {
+  0%, 100% { transform: translateY(-2px) rotateZ(.35deg); }
+  50% { transform: translateY(-12px) rotateZ(-.35deg); }
+}
+@keyframes card-float-three {
+  0%, 100% { transform: translateY(-1px) rotateZ(-.25deg); }
+  50% { transform: translateY(-10px) rotateZ(.3deg); }
+}
+@keyframes card-float-four {
+  0%, 100% { transform: translateY(-3px) rotateZ(.25deg); }
+  50% { transform: translateY(-11px) rotateZ(-.25deg); }
+}
 .button-atlas:hover { transform: translateY(-2px); }
 .editorial-link:hover .arrow { transform: translateX(5px); }
 .arrow { transition: transform .25s ease; }
+.product-luxury-hero { isolation: isolate; }
+.product-luxury-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .45;
+  background: radial-gradient(circle at 78% 42%, rgba(212,154,50,.12), transparent 28%), linear-gradient(135deg, rgba(255,255,255,.025), transparent 44%);
+  pointer-events: none;
+}
+.product-hero-frame { animation: product-frame-float 8s ease-in-out infinite; }
+@keyframes product-frame-float {
+  0%, 100% { transform: translateY(0) rotateZ(0); }
+  50% { transform: translateY(-7px) rotateZ(.35deg); }
+}
 .nav-link::after {
   content: '';
   display: block;
@@ -154,4 +231,9 @@
   .container-atlas { width: min(100% - 2rem, 1180px); }
   .hero-grid { background-size: 52px 52px; }
   .outline-word { -webkit-text-stroke-width: .7px; }
+  .service-card-3d:nth-child(n) { animation-duration: 8s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .service-card-3d, .product-hero-frame { animation: none; }
+  .hero-grid, .hero-parallax-image, .service-card-3d, .card-sheen { transition: none; }
 }

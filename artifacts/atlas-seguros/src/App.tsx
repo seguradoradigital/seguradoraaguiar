@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -13,6 +13,7 @@ import advisorImage from '@assets/generated_images/atlas-advisor.jpg';
 const queryClient = new QueryClient();
 
 type IconType = typeof ShieldCheck;
+type PointerPosition = { x: number; y: number };
 type Product = {
   slug: string;
   eyebrow: string;
@@ -227,6 +228,37 @@ function Footer({ onContact }: { onContact: () => void }) {
 
 function Shell({ children }: { children: ReactNode }) {
   const [contact, setContact] = useState(false);
+  useEffect(() => {
+    let audioContext: AudioContext | null = null;
+    const playInteractionSound = () => {
+      if (!audioContext) {
+        audioContext = new window.AudioContext();
+      }
+      if (audioContext.state === 'suspended') void audioContext.resume();
+      const now = audioContext.currentTime;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(620, now);
+      oscillator.frequency.exponentialRampToValueAtTime(840, now + 0.07);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.035, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.12);
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('button, a')) playInteractionSound();
+    };
+    document.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      void audioContext?.close();
+    };
+  }, []);
   return <div className="noise min-h-[100dvh] bg-[#F9F8F3]"><Header onContact={() => setContact(true)} />{children}<Footer onContact={() => setContact(true)} />{contact && <ContactModal onClose={() => setContact(false)} />}</div>;
 }
 
@@ -235,12 +267,29 @@ function SectionLabel({ children, light = false }: { children: ReactNode; light?
 }
 
 function Home() {
+  const [heroPointer, setHeroPointer] = useState<PointerPosition>({ x: 0, y: 0 });
+  const handleHeroMove = (event: MouseEvent<HTMLElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    setHeroPointer({
+      x: ((event.clientX - bounds.left) / bounds.width - 0.5) * 2,
+      y: ((event.clientY - bounds.top) / bounds.height - 0.5) * 2,
+    });
+  };
+  const heroImageStyle = {
+    transform: `scale(1.08) translate3d(${heroPointer.x * -10}px, ${heroPointer.y * -8}px, 0)`,
+  } satisfies CSSProperties;
+  const heroGridStyle = {
+    transform: `translate3d(${heroPointer.x * 12}px, ${heroPointer.y * 9}px, 0)`,
+  } satisfies CSSProperties;
+  const heroContentStyle = {
+    transform: `translate3d(${heroPointer.x * 3}px, ${heroPointer.y * 2}px, 0)`,
+  } satisfies CSSProperties;
   return <Shell>
     <main>
-      <section className="relative flex min-h-[720px] items-end overflow-hidden bg-[#0A1931] pt-28 text-[#F9F8F3] md:min-h-[790px]">
-        <img src={buildingImage} alt="Edifício contemporâneo iluminado ao entardecer" className="absolute inset-0 h-full w-full object-cover opacity-45" />
-        <div className="hero-grid absolute inset-0 opacity-40" /><div className="absolute inset-0 bg-gradient-to-r from-[#0A1931] via-[#0A1931]/75 to-[#0A1931]/15" />
-        <div className="container-atlas relative z-10 grid w-full gap-12 pb-20 md:grid-cols-[1fr_280px] md:items-end md:pb-28">
+      <section className="hero-parallax relative flex min-h-[720px] items-end overflow-hidden bg-[#0A1931] pt-28 text-[#F9F8F3] md:min-h-[790px]" onMouseMove={handleHeroMove} onMouseLeave={() => setHeroPointer({ x: 0, y: 0 })}>
+        <img src={buildingImage} alt="Edifício contemporâneo iluminado ao entardecer" className="hero-parallax-image absolute inset-0 h-full w-full object-cover opacity-45" style={heroImageStyle} />
+        <div className="hero-grid absolute inset-0 opacity-40" style={heroGridStyle} /><div className="absolute inset-0 bg-gradient-to-r from-[#0A1931] via-[#0A1931]/75 to-[#0A1931]/15" />
+        <div className="container-atlas relative z-10 grid w-full gap-12 pb-20 transition-transform duration-500 ease-out md:grid-cols-[1fr_280px] md:items-end md:pb-28" style={heroContentStyle}>
           <div className="max-w-3xl"><SectionLabel light>Proteção inteligente desde 2004</SectionLabel><h1 className="reveal reveal-delay-1 mt-7 font-display text-[clamp(3.6rem,8vw,7.6rem)] leading-[.88] tracking-[-.04em]">Inovação hoje,<br /><em className="text-[#D49A32]">proteção amanhã.</em></h1><p className="reveal reveal-delay-2 mt-8 max-w-xl text-base leading-8 text-[#F9F8F3]/70 md:text-lg">Decisões complexas ficam mais claras quando você tem alguém que conhece seu momento — e está presente para cuidar do que vem depois.</p><div className="reveal reveal-delay-3 mt-9 flex flex-wrap gap-3"><Link href="/seguros/veicular" className="button-atlas flex items-center gap-3 rounded-full bg-[#C02228] px-6 py-4 font-ui text-xs font-bold uppercase tracking-[.13em] text-[#F9F8F3]" data-testid="button-home-products">Conheça nossos seguros <ArrowRight size={16} /></Link><a href="#parceria" className="button-atlas flex items-center gap-3 rounded-full border border-[#F9F8F3]/30 px-6 py-4 font-ui text-xs font-bold uppercase tracking-[.13em] text-[#F9F8F3]" data-testid="link-home-about">Nossa parceria <ArrowDownRight size={16} /></a></div></div>
           <div className="hidden border-l border-[#F9F8F3]/25 pl-6 md:block"><span className="font-display text-5xl text-[#D49A32]">20</span><p className="mt-2 text-xs leading-5 text-[#F9F8F3]/65">anos transformando<br />proteção em confiança.</p></div>
         </div>
@@ -260,7 +309,18 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 function ServiceCard({ product, index }: { product: Product; index: number }) {
   const Icon = product.icon;
-  return <Link href={`/seguros/${product.slug}`} className="service-card group bg-[#F9F8F3] p-6 md:p-8" data-testid={`card-service-${product.slug}`}><div className="flex items-start justify-between"><span className="grid h-11 w-11 place-items-center rounded-full border border-[#0A1931]/20 text-[#0A1931] group-hover:border-[#C02228] group-hover:text-[#C02228]"><Icon size={20} strokeWidth={1.5} /></span><span className="font-ui text-[10px] text-[#222222]/40">0{index + 1}</span></div><h3 className="mt-12 font-display text-3xl text-[#0A1931]">{product.slug === 'veicular' ? 'Seguro Veicular' : product.slug === 'saude' ? 'Plano de Saúde' : product.slug === 'vida' ? 'Proteção Familiar' : product.slug[0].toUpperCase() + product.slug.slice(1)}</h3><p className="mt-3 text-sm leading-6 text-[#222222]/60">{product.description}</p><span className="editorial-link mt-7 inline-flex items-center gap-2 font-ui text-[10px] font-bold uppercase tracking-[.15em] text-[#C02228]">Saiba mais <ArrowRight className="arrow" size={14} /></span></Link>;
+  const [cardPointer, setCardPointer] = useState<PointerPosition>({ x: 0, y: 0 });
+  const handleCardMove = (event: MouseEvent<HTMLAnchorElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    setCardPointer({
+      x: ((event.clientX - bounds.left) / bounds.width - 0.5) * 2,
+      y: ((event.clientY - bounds.top) / bounds.height - 0.5) * 2,
+    });
+  };
+  const cardStyle = {
+    transform: `perspective(1100px) rotateX(${cardPointer.y * -5}deg) rotateY(${cardPointer.x * 6}deg) translateZ(0)`,
+  } satisfies CSSProperties;
+  return <Link href={`/seguros/${product.slug}`} className="service-card-3d group" onMouseMove={handleCardMove} onMouseLeave={() => setCardPointer({ x: 0, y: 0 })} style={cardStyle} data-testid={`card-service-${product.slug}`}><div className="service-card-surface bg-[#F9F8F3] p-6 md:p-8"><div className="card-depth flex items-start justify-between"><span className="grid h-11 w-11 place-items-center rounded-full border border-[#0A1931]/20 text-[#0A1931] transition-colors group-hover:border-[#C02228] group-hover:text-[#C02228]"><Icon size={20} strokeWidth={1.5} /></span><span className="font-ui text-[10px] text-[#222222]/40">0{index + 1}</span></div><h3 className="card-depth mt-12 font-display text-3xl text-[#0A1931]">{product.slug === 'veicular' ? 'Seguro Veicular' : product.slug === 'saude' ? 'Plano de Saúde' : product.slug === 'vida' ? 'Proteção Familiar' : product.slug[0].toUpperCase() + product.slug.slice(1)}</h3><p className="card-depth mt-3 text-sm leading-6 text-[#222222]/60">{product.description}</p><span className="card-depth editorial-link mt-7 inline-flex items-center gap-2 font-ui text-[10px] font-bold uppercase tracking-[.15em] text-[#C02228]">Saiba mais <ArrowRight className="arrow" size={14} /></span><span className="card-sheen absolute inset-0 pointer-events-none" /></div></Link>;
 }
 
 function Partners() {
@@ -274,8 +334,9 @@ function ContactBand() {
 function ProductPage({ product }: { product: Product }) {
   const Icon = product.icon;
   return <Shell><main className="pt-[78px]">
-    <section className="relative overflow-hidden bg-[#0A1931] py-20 text-[#F9F8F3] md:py-28"><div className="container-atlas grid gap-12 md:grid-cols-[1.05fr_.95fr] md:items-center"><div><SectionLabel light>{product.eyebrow}</SectionLabel><h1 className="mt-7 max-w-2xl font-display text-6xl leading-[.9] md:text-8xl">{product.title}<br /><em className={`${product.color === 'red' ? 'text-[#C02228]' : product.color === 'gold' ? 'text-[#D49A32]' : 'text-[#F9F8F3]'}`}>{product.emphasis}</em></h1><p className="mt-8 max-w-xl text-base leading-8 text-[#F9F8F3]/65 md:text-lg">{product.description}</p><Link href="/contato" className="button-atlas mt-9 inline-flex items-center gap-3 rounded-full bg-[#D49A32] px-6 py-4 font-ui text-xs font-bold uppercase tracking-[.13em] text-[#0A1931]" data-testid={`button-product-contact-${product.slug}`}>Encontrar minha proteção <ArrowRight size={16} /></Link></div><div className="relative"><div className="absolute -inset-4 rounded-full border border-[#D49A32]/20" /><img src={product.image} alt={product.title} className="relative h-[390px] w-full rounded-[1rem] object-cover opacity-85 md:h-[480px]" /><div className="absolute bottom-5 left-5 grid h-14 w-14 place-items-center rounded-full bg-[#C02228] text-[#F9F8F3]"><Icon size={23} strokeWidth={1.5} /></div></div></div></section>
+     <section className="product-luxury-hero relative overflow-hidden bg-[#0A1931] py-20 text-[#F9F8F3] md:py-28"><div className="absolute -right-32 -top-40 h-[32rem] w-[32rem] rounded-full border border-[#D49A32]/10" /><div className="absolute -bottom-48 left-1/3 h-[28rem] w-[28rem] rounded-full border border-[#C02228]/10" /><div className="container-atlas grid gap-12 md:grid-cols-[1.05fr_.95fr] md:items-center"><div><SectionLabel light>{product.eyebrow}</SectionLabel><h1 className="mt-7 max-w-2xl font-display text-6xl leading-[.9] md:text-8xl">{product.title}<br /><em className={`${product.color === 'red' ? 'text-[#C02228]' : product.color === 'gold' ? 'text-[#D49A32]' : 'text-[#F9F8F3]'}`}>{product.emphasis}</em></h1><p className="mt-8 max-w-xl text-base leading-8 text-[#F9F8F3]/65 md:text-lg">{product.description}</p><Link href="/contato" className="button-atlas mt-9 inline-flex items-center gap-3 rounded-full bg-[#D49A32] px-6 py-4 font-ui text-xs font-bold uppercase tracking-[.13em] text-[#0A1931]" data-testid={`button-product-contact-${product.slug}`}>Encontrar minha proteção <ArrowRight size={16} /></Link></div><div className="product-hero-frame relative"><div className="absolute -inset-4 rounded-full border border-[#D49A32]/20" /><img src={product.image} alt={product.title} className="relative h-[390px] w-full rounded-[1rem] object-cover opacity-85 md:h-[480px]" /><div className="absolute bottom-5 left-5 grid h-14 w-14 place-items-center rounded-full bg-[#C02228] text-[#F9F8F3]"><Icon size={23} strokeWidth={1.5} /></div><div className="absolute right-5 top-5 rounded-full border border-[#F9F8F3]/30 bg-[#0A1931]/60 px-4 py-2 font-ui text-[9px] font-bold uppercase tracking-[.16em] text-[#F9F8F3]/80 backdrop-blur">Consultoria ética</div></div></div></section>
     <section className="container-atlas grid gap-10 py-20 md:grid-cols-[.7fr_1.3fr] md:py-28"><div><SectionLabel>Como ajudamos</SectionLabel><h2 className="mt-5 max-w-sm font-display text-5xl leading-[.96] text-[#0A1931]">Proteção no seu <em className="text-[#C02228]">ritmo.</em></h2><p className="mt-5 max-w-sm text-sm leading-7 text-[#222222]/65">Uma solução boa começa com perguntas boas. A nossa consultoria traduz o mercado para a sua realidade.</p></div><div className="grid gap-4">{product.details.map((d, i) => <DetailCard key={d.title} detail={d} index={i} />)}</div></section>
+     <EthicsBand />
     {product.slug === 'veicular' ? <VehicleComparison /> : <CoverageSection product={product} />}
     <ContactBand />
   </main></Shell>;
@@ -284,6 +345,15 @@ function ProductPage({ product }: { product: Product }) {
 function DetailCard({ detail, index }: { detail: Product['details'][number]; index: number }) {
   const Icon = detail.icon;
   return <div className="group flex gap-5 border-t border-[#0A1931]/15 py-6 md:py-8"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E8E4D8] text-[#C02228] group-hover:bg-[#C02228] group-hover:text-[#F9F8F3]"><Icon size={18} strokeWidth={1.5} /></span><div className="flex-1"><div className="flex items-start justify-between gap-4"><h3 className="font-display text-2xl text-[#0A1931]">{detail.title}</h3><span className="font-ui text-[10px] text-[#222222]/35">0{index + 1}</span></div><p className="mt-2 max-w-xl text-sm leading-6 text-[#222222]/60">{detail.text}</p></div></div>;
+}
+
+function EthicsBand() {
+  const principles = [
+    ['01', 'Clareza antes da escolha', 'Explicamos coberturas, limites e condições para você decidir sem pressão.'],
+    ['02', 'Adequação ao seu momento', 'A recomendação parte do que você precisa proteger — não de uma solução pronta.'],
+    ['03', 'Presença depois da contratação', 'Nosso relacionamento continua quando você mais precisa de orientação.'],
+  ];
+  return <section className="border-y border-[#0A1931]/10 bg-[#F9F8F3] py-16 md:py-20"><div className="container-atlas"><div className="max-w-xl"><SectionLabel>Nosso compromisso</SectionLabel><h2 className="mt-5 font-display text-4xl leading-none text-[#0A1931] md:text-5xl">Profissionalismo que se percebe nos detalhes.</h2></div><div className="mt-12 grid gap-8 md:grid-cols-3">{principles.map(([number, title, text]) => <div key={number} className="border-t-2 border-[#C02228] pt-5"><span className="font-ui text-[10px] font-bold tracking-[.15em] text-[#D49A32]">{number}</span><h3 className="mt-7 font-display text-2xl text-[#0A1931]">{title}</h3><p className="mt-3 text-sm leading-6 text-[#222222]/60">{text}</p></div>)}</div></div></section>;
 }
 
 function CoverageSection({ product }: { product: Product }) {
