@@ -324,7 +324,22 @@ function ServiceCard({ product, index }: { product: Product; index: number }) {
 }
 
 function Partners() {
-  return <section className="overflow-hidden border-y border-[#0A1931]/10 py-10"><div className="container-atlas flex items-center gap-12"><p className="w-32 shrink-0 font-ui text-[10px] font-bold uppercase leading-4 tracking-[.15em] text-[#222222]/45">Parcerias que ampliam escolhas</p><div className="marquee-track flex min-w-max items-center gap-14 text-xl font-ui font-bold tracking-[-.04em] text-[#0A1931]/35 grayscale"><span>porto seguro</span><span>Bradesco</span><span>• sulamérica</span><span>AZUL</span><span>tokio marine</span><span>Allianz</span><span>porto seguro</span><span>Bradesco</span><span>• sulamérica</span><span>AZUL</span><span>tokio marine</span><span>Allianz</span></div></div></section>;
+  const partnerBrands = [
+    ['PORTO', 'SEGURO'],
+    ['Itaú', 'Seguros'],
+    ['azul', 'seguros'],
+    ['MSIG', 'Mitsui Sumitomo Seguros'],
+    ['bradesco', 'seguros'],
+    ['MAPFRE', 'SEGUROS'],
+    ['HDI', 'SEGUROS'],
+    ['TOKIO MARINE', 'SEGURADORA'],
+    ['Allianz', ''],
+    ['SUHAI', 'SEGURADORA'],
+    ['justos', 'seguros'],
+    ['Yelum', 'seguros'],
+    ['ZURICH', ''],
+  ];
+  return <section className="overflow-hidden border-y border-[#0A1931]/10 py-12 md:py-14"><div className="container-atlas"><div className="flex flex-col gap-8 md:flex-row md:items-center md:gap-12"><div className="w-full shrink-0 md:w-36"><SectionLabel>Parcerias</SectionLabel><p className="mt-4 max-w-[11rem] font-display text-2xl leading-none text-[#0A1931]">Escolhas que ampliam possibilidades.</p></div><div className="partner-marquee relative min-w-0 flex-1 overflow-hidden"><div className="marquee-track flex min-w-max gap-3 pr-3">{[...partnerBrands, ...partnerBrands].map(([name, sub], index) => <div key={`${name}-${index}`} className="partner-mark flex h-[4.65rem] w-[9.4rem] shrink-0 flex-col items-center justify-center rounded-lg border border-[#0A1931]/10 bg-[#F9F8F3] px-3 text-center shadow-[0_5px_0_rgba(10,25,49,.025)]"><span className={`font-ui font-extrabold leading-none tracking-[-.04em] ${name === 'azul' || name === 'ZURICH' ? 'text-xl text-[#17438D]' : name === 'Itaú' ? 'text-xl text-[#E16C26]' : name === 'Allianz' ? 'text-xl text-[#1D427A]' : name === 'bradesco' ? 'text-lg text-[#B21F2B]' : 'text-base text-[#0A1931]'}`}>{name}</span>{sub && <span className="mt-1 font-ui text-[8px] font-semibold uppercase leading-tight tracking-[.04em] text-[#222222]/50">{sub}</span>}</div>)}</div></div></div><p className="mt-7 text-[10px] uppercase tracking-[.16em] text-[#222222]/35">Trabalhamos com seguradoras reconhecidas para encontrar a proteção adequada ao seu momento.</p></div></section>;
 }
 
 function ContactBand() {
