@@ -1,0 +1,31 @@
+Generate a complete frontend web design for an insurance brokerage website, meticulously following the multi-section layout and structure of the example site in image_1.png. However, the visual identity, colors, fonts, and specific branding must be entirely replaced by the identity extracted from the logo and color palette provided in image_0.png. The entire website content must be in Portuguese (Brazil).
+
+### 1. Structure (Layout Mapping from image_1.png)
+Recreate the following distinct sections in order:
+*   **A. Header (Nav Bar):** Fixed top nav. Left: Brand Logo. Center: Navigation menu (In Portuguese: Início, Sobre Nós, Seguros, Soluções Empresariais, Insights, Contato). Right: A prominent call-to-action (CTA) button ("Falar com Corretor").
+*   **B. Hero Section:** Large visual area with a high-end corporate building photo. Bold Headline and sub-headline (Translated: "Inovação Hoje, Proteção Amanhã" and "Oferecemos soluções inteligentes que garantem segurança, tranquilidade e proteção para seus sonhos."). Two primary CTA buttons (Primary: "Nossos Seguros", Secondary: "Ver Mais").
+*   **C. Statistics Bar:** A horizontal bar directly below the hero section with four distinct metrics (e.g., "5000+ Clientes Atendidos", "20+ Anos de Mercado", "15+ Prêmios Conquistados", "30+ Seguradoras Parceiras").
+*   **D. "Services / What We Do" Section:** A 4-column grid of clean service cards. Each card must have an icon, a title (e.g., "Seguro Auto", "Plano de Saúde", "Consórcios", "Proteção Familiar"), a brief description, and a "Saiba Mais" link.
+*   **E. "About Us" Section:** Two-column layout. Left: "Nossa Parceria" title and sub-title. Right: An image of a high-end corporate building, with a specific "Vanessa Aguiar" signature in a script font (from image_0.png) with her phone number "62 9 9962 1647" and title "Vanessa Aguiar | Corretora de Seguros". Add a list of checkmarks with benefits and a "Saiba Mais" CTA.
+*   **F. "Trusted Brands" Footer Section:** A section with grayscale logos of top insurance carrier partners (Porto Seguro, Itaú, Azul, etc., from image_0.png).
+*   **G. Complete Footer:** A detailed footer with the brand logo, navigation links, and a clear 'Fale Comigo!' block with the WhatsApp phone number and Vanessa's details.
+
+### 2. Branding and Visual Identity (from image_0.png)
+*   **Logo:** Use the specific complex logo from image_0.png (Building icon with red houses, a gold circle with stethoscope/rings, and the full text "Sirlei Aguiar Corretora de Seguros"). Place this in the header and footer.
+*   **Color Palette (HEX Codes to Use):**
+    *   Primary (Header/Footer background, major buttons): `#0A1931` (Deep Navy)
+    *   Secondary (Small accents, badges, icon borders): `#C02228` (Terracotta Red)
+    *   Accent/Highlight (Handwritten elements, elegant lines): `#D49A32` (Warm Gold)
+    *   Main Background: `#F9F8F3` (Light Off-White) or pure White.
+    *   Body Text: `#222222` (Graphite)
+*   **Typography:**
+    *   All Headlines, Navigation, and Buttons: Montserrat or Inter (Bold or Semi-Bold), using color `#0A1931`.
+    *   All Body and Paragraph Text: Open Sans or Roboto (Regular), using color `#222222`.
+    *   Handwritten Highlights/Signatures: Great Vibes or Alex Brush in color `#D49A32` (e.g., the specific text "Vanessa Aguiar" and its subtitle).
+
+### 3. Detailed UI Guidelines
+*   Ensure a high-end, clean, and corporate feel. Use ample white space and clear visual hierarchy.
+*   The Service cards must use the clean layout of image_1.png, but icons should be outlined in `#0A1931` and the background should be the soft `#F9F8F3`. The titles of services in the cards must match the types from image_0.png (Seguro Auto, Moto, Residencial, etc.).
+*   All images (Hero, corporate buildings) must feel professional and aspirational.
+*   The "Vanessa Aguiar" signature block must be elegant, using the specific script font and colors, making her personal contact information a key feature of the "About" section and footer.
+*   Ensure that every single word on the site is in Portuguese (Brazil), including all labels, button text, and descriptions, clearly communicating insurance services.

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Atlas Seguros"
+description = "Site institucional premium para uma corretora de seguros brasileira, com navegação por setores e páginas dedicadas para veículos, residência, empresas, vida, saúde, odontologia e consórcios."
+version = "1.0.0"
+id = "artifacts/atlas-seguros"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19183
+
+[services.development]
+run = "pnpm --filter @workspace/atlas-seguros run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/atlas-seguros", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/atlas-seguros/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19183"
+BASE_PATH = "/"

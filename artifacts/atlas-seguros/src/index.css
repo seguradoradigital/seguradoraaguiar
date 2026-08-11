@@ -1,0 +1,157 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=Parisienne&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
+  --font-mono: var(--font-mono-ui);
+  --radius-sm: 0.35rem;
+  --radius-md: 0.6rem;
+  --radius-lg: 0.9rem;
+  --radius-xl: 1.25rem;
+}
+
+:root {
+  --background: 45 33% 97%;
+  --foreground: 216 54% 11%;
+  --border: 38 17% 84%;
+  --input: 38 17% 84%;
+  --ring: 3 69% 44%;
+  --card: 45 33% 98%;
+  --card-foreground: 216 54% 11%;
+  --primary: 216 54% 11%;
+  --primary-foreground: 45 33% 97%;
+  --secondary: 3 69% 44%;
+  --secondary-foreground: 45 33% 97%;
+  --muted: 39 22% 91%;
+  --muted-foreground: 216 16% 42%;
+  --accent: 38 64% 51%;
+  --accent-foreground: 216 54% 11%;
+  --destructive: 3 69% 44%;
+  --destructive-foreground: 45 33% 97%;
+  --font-body: 'DM Sans', sans-serif;
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-mono-ui: 'Manrope', sans-serif;
+  --radius: 0.6rem;
+}
+
+.dark {
+  --background: 216 54% 11%;
+  --foreground: 45 33% 97%;
+  --border: 216 30% 24%;
+  --input: 216 30% 24%;
+  --ring: 38 64% 51%;
+  --card: 216 46% 14%;
+  --card-foreground: 45 33% 97%;
+  --primary: 38 64% 51%;
+  --primary-foreground: 216 54% 11%;
+  --secondary: 3 69% 44%;
+  --secondary-foreground: 45 33% 97%;
+  --muted: 216 30% 24%;
+  --muted-foreground: 39 20% 72%;
+  --accent: 38 64% 51%;
+  --accent-foreground: 216 54% 11%;
+  --destructive: 3 69% 44%;
+  --destructive-foreground: 45 33% 97%;
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    overflow-x: hidden;
+  }
+  ::selection { background: #d49a32; color: #0a1931; }
+}
+
+@layer utilities {
+  .font-display { font-family: var(--font-display); }
+  .font-script { font-family: 'Parisienne', cursive; }
+  .font-ui { font-family: var(--font-mono-ui); }
+  .text-balance { text-wrap: balance; }
+  .container-atlas { width: min(1180px, calc(100% - 2.5rem)); margin-inline: auto; }
+  .noise::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: .035;
+    z-index: 100;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  }
+}
+
+.atlas-header {
+  transition: background-color .35s ease, box-shadow .35s ease, border-color .35s ease;
+}
+.atlas-header.is-scrolled {
+  background: rgba(249,248,243,.93);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 35px rgba(10,25,49,.08);
+  border-bottom-color: rgba(10,25,49,.10);
+}
+.hero-grid {
+  background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 84px 84px;
+}
+.reveal { animation: rise-in .75s cubic-bezier(.22,1,.36,1) both; }
+.reveal-delay-1 { animation-delay: .12s; }
+.reveal-delay-2 { animation-delay: .24s; }
+.reveal-delay-3 { animation-delay: .36s; }
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+.image-drift { animation: drift 7s ease-in-out infinite; }
+.service-card, .editorial-link, .button-atlas, .nav-link, .partner-mark {
+  transition: transform .3s ease, background-color .3s ease, color .3s ease, border-color .3s ease;
+}
+.service-card:hover { transform: translateY(-6px); }
+.button-atlas:hover { transform: translateY(-2px); }
+.editorial-link:hover .arrow { transform: translateX(5px); }
+.arrow { transition: transform .25s ease; }
+.nav-link::after {
+  content: '';
+  display: block;
+  height: 2px;
+  width: 0;
+  margin-top: 4px;
+  background: #d49a32;
+  transition: width .25s ease;
+}
+.nav-link:hover::after, .nav-link.active::after { width: 100%; }
+.outline-word { -webkit-text-stroke: 1px rgba(10,25,49,.23); color: transparent; }
+.brand-lockup { letter-spacing: .14em; }
+.gold-rule { height: 1px; background: linear-gradient(90deg, #d49a32, transparent); }
+.marquee-track { animation: marquee 28s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+@media (max-width: 767px) {
+  .container-atlas { width: min(100% - 2rem, 1180px); }
+  .hero-grid { background-size: 52px 52px; }
+  .outline-word { -webkit-text-stroke-width: .7px; }
+}
