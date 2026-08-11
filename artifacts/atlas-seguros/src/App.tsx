@@ -126,6 +126,38 @@ const products: Product[] = [
   },
 ];
 
+const showcaseCopy: Record<string, {
+  label: string;
+  positioning: string;
+  audience: string;
+  points: string[];
+}> = {
+  veicular: {
+    label: 'Mobilidade protegida',
+    positioning: 'Para sair, voltar e mudar de rota com mais liberdade.',
+    audience: 'para quem vive em movimento',
+    points: ['Colisão, roubo e furto', 'Assistência 24 horas', 'Carro e moto sob medida'],
+  },
+  residencial: {
+    label: 'O lugar de voltar',
+    positioning: 'Um cuidado silencioso para a casa, os bens e quem dá sentido a tudo.',
+    audience: 'para quem chama um lugar de lar',
+    points: ['Imóvel e conteúdo', 'Danos elétricos e incêndio', 'Serviços emergenciais'],
+  },
+  empresarial: {
+    label: 'Negócios que continuam',
+    positioning: 'Proteção inteligente para o que mantém sua operação em movimento.',
+    audience: 'para quem constrói todos os dias',
+    points: ['Patrimônio e operação', 'Responsabilidade civil', 'Plano de continuidade'],
+  },
+  vida: {
+    label: 'Cuidado que permanece',
+    positioning: 'Amparo financeiro para que os seus planos sigam, mesmo quando a vida muda.',
+    audience: 'para quem cuida de um futuro a dois ou muitos',
+    points: ['Proteção para a família', 'Coberturas em vida', 'Indenização e assistência'],
+  },
+};
+
 const navProducts = [
   ['Veicular', '/seguros/veicular', 'Auto e moto'],
   ['Residencial', '/seguros/residencial', 'Casa e patrimônio'],
@@ -295,7 +327,26 @@ function Home() {
         </div>
       </section>
       <section className="border-b border-[#0A1931]/10 bg-[#F9F8F3]"><div className="container-atlas grid grid-cols-2 divide-x divide-[#0A1931]/10 md:grid-cols-4"><Stat value="5 mil+" label="clientes atendidos" /><Stat value="20" label="anos de mercado" /><Stat value="15" label="seguradoras parceiras" /><Stat value="100%" label="olhar personalizado" /></div></section>
-      <section className="container-atlas py-24 md:py-36"><div className="grid gap-14 md:grid-cols-[.8fr_1.7fr]"><div><SectionLabel>Onde você estiver</SectionLabel><h2 className="mt-6 max-w-sm font-display text-5xl leading-[.96] text-[#0A1931] md:text-6xl">Proteção com <em className="text-[#C02228]">nome,</em> não número.</h2></div><div><p className="max-w-2xl text-xl leading-9 text-[#222222]/75 md:text-2xl">Uma corretora independente para quem prefere ser orientado, não empurrado. A gente traduz as opções, compara o que importa e ajuda você a escolher com segurança.</p><div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-[#0A1931]/10 bg-[#0A1931]/10 sm:grid-cols-2">{products.slice(0, 4).map((p, i) => <ServiceCard key={p.slug} product={p} index={i} />)}</div></div></div></section>
+       <section className="showcase-section relative overflow-hidden bg-[#EDE9DE] py-24 md:py-36">
+         <div className="showcase-orbit showcase-orbit-one" aria-hidden="true" />
+         <div className="showcase-orbit showcase-orbit-two" aria-hidden="true" />
+         <div className="container-atlas relative z-10">
+           <div className="grid gap-10 border-b border-[#0A1931]/15 pb-12 md:grid-cols-[.8fr_1.7fr] md:items-end md:gap-14 md:pb-16">
+             <div>
+               <SectionLabel>Um mapa para o que importa</SectionLabel>
+               <h2 className="mt-6 max-w-sm font-display text-5xl leading-[.93] text-[#0A1931] md:text-6xl">Proteção com <em className="text-[#C02228]">nome,</em> não número.</h2>
+             </div>
+             <div className="flex items-end justify-between gap-8">
+               <p className="max-w-2xl text-lg leading-8 text-[#222222]/72 md:text-xl">Quatro caminhos para cuidar do presente e preparar o próximo passo. Compare com calma — a escolha começa antes da apólice.</p>
+               <span className="hidden pb-1 font-ui text-[10px] font-bold uppercase tracking-[.16em] text-[#0A1931]/45 md:block">01 — 04</span>
+             </div>
+           </div>
+           <div className="showcase-grid mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+             {products.slice(0, 4).map((p, i) => <ServiceCard key={p.slug} product={p} index={i} />)}
+           </div>
+           <p className="mt-8 max-w-xl text-xs leading-6 text-[#222222]/52">Cada proteção é desenhada a partir da sua realidade. Os detalhes, limites e condições são apresentados com clareza na conversa com a nossa equipe.</p>
+         </div>
+       </section>
       <section id="parceria" className="overflow-hidden bg-[#E8E4D8] py-24 md:py-32"><div className="container-atlas grid gap-14 md:grid-cols-[1fr_1.1fr] md:items-center"><div className="relative order-2 md:order-1"><div className="absolute -left-8 -top-8 h-32 w-32 rounded-full border border-[#C02228]/25" /><img src={advisorImage} alt="Vanessa Aguiar em seu escritório" className="relative h-[440px] w-full rounded-[1rem] object-cover grayscale-[.15] md:h-[560px]" /><div className="absolute -bottom-5 right-5 rounded-lg bg-[#0A1931] px-6 py-4 text-[#F9F8F3] shadow-xl"><p className="font-script text-3xl text-[#D49A32]">Vanessa Aguiar</p><p className="mt-1 font-ui text-[9px] uppercase tracking-[.12em] text-[#F9F8F3]/60">Corretora de Seguros</p></div></div><div className="order-1 md:order-2"><SectionLabel>Uma parceria próxima</SectionLabel><h2 className="mt-6 max-w-lg font-display text-5xl leading-[.96] text-[#0A1931] md:text-6xl">Para proteger o que <em className="text-[#C02228]">faz sentido.</em></h2><p className="mt-7 max-w-lg text-base leading-8 text-[#222222]/70">A vida muda. Seus planos também. Por isso, nosso trabalho começa ouvindo — e continua acompanhando cada nova fase.</p><div className="mt-8 grid gap-4">{['Curadoria entre as melhores seguradoras', 'Explicação sem complicar o que é importante', 'Presença no momento do sinistro e depois dele'].map((t, i) => <div key={t} className="flex items-center gap-3 text-sm font-medium text-[#0A1931]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#C02228] text-[#F9F8F3]"><Check size={14} /></span><span data-testid={`text-benefit-${i}`}>{t}</span></div>)}</div><Link href="/sobre" className="editorial-link mt-10 inline-flex items-center gap-3 border-b border-[#0A1931] pb-2 font-ui text-xs font-bold uppercase tracking-[.15em] text-[#0A1931]" data-testid="link-home-partnership">Conheça nossa história <ArrowRight className="arrow" size={16} /></Link></div></div></section>
       <Partners />
       <ContactBand />
@@ -309,6 +360,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 function ServiceCard({ product, index }: { product: Product; index: number }) {
   const Icon = product.icon;
+  const copy = showcaseCopy[product.slug];
   const [cardPointer, setCardPointer] = useState<PointerPosition>({ x: 0, y: 0 });
   const handleCardMove = (event: MouseEvent<HTMLAnchorElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -320,7 +372,34 @@ function ServiceCard({ product, index }: { product: Product; index: number }) {
   const cardStyle = {
     transform: `perspective(1100px) rotateX(${cardPointer.y * -5}deg) rotateY(${cardPointer.x * 6}deg) translateZ(0)`,
   } satisfies CSSProperties;
-  return <Link href={`/seguros/${product.slug}`} className="service-card-3d group" onMouseMove={handleCardMove} onMouseLeave={() => setCardPointer({ x: 0, y: 0 })} style={cardStyle} data-testid={`card-service-${product.slug}`}><div className="service-card-surface bg-[#F9F8F3] p-6 md:p-8"><div className="card-depth flex items-start justify-between"><span className="grid h-11 w-11 place-items-center rounded-full border border-[#0A1931]/20 text-[#0A1931] transition-colors group-hover:border-[#C02228] group-hover:text-[#C02228]"><Icon size={20} strokeWidth={1.5} /></span><span className="font-ui text-[10px] text-[#222222]/40">0{index + 1}</span></div><h3 className="card-depth mt-12 font-display text-3xl text-[#0A1931]">{product.slug === 'veicular' ? 'Seguro Veicular' : product.slug === 'saude' ? 'Plano de Saúde' : product.slug === 'vida' ? 'Proteção Familiar' : product.slug[0].toUpperCase() + product.slug.slice(1)}</h3><p className="card-depth mt-3 text-sm leading-6 text-[#222222]/60">{product.description}</p><span className="card-depth editorial-link mt-7 inline-flex items-center gap-2 font-ui text-[10px] font-bold uppercase tracking-[.15em] text-[#C02228]">Saiba mais <ArrowRight className="arrow" size={14} /></span><span className="card-sheen absolute inset-0 pointer-events-none" /></div></Link>;
+  const productTitle = product.slug === 'veicular' ? 'Seguro Veicular' : product.slug === 'vida' ? 'Proteção Familiar' : product.slug === 'empresarial' ? 'Seguro Empresarial' : 'Seguro Residencial';
+  return <Link href={`/seguros/${product.slug}`} aria-label={`Conheça ${productTitle}`} className={`service-card-3d service-card-${product.slug} group`} onMouseMove={handleCardMove} onMouseLeave={() => setCardPointer({ x: 0, y: 0 })} style={cardStyle} data-testid={`card-service-${product.slug}`}>
+    <div className="service-card-surface bg-[#F9F8F3]">
+      <div className="service-card-image relative h-32 overflow-hidden">
+        <img src={product.image} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0A1931]/78 via-[#0A1931]/10 to-transparent" />
+        <span className="card-depth absolute bottom-4 left-6 font-ui text-[9px] font-bold uppercase tracking-[.2em] text-[#F9F8F3]/80">{copy.label}</span>
+        <span className="card-depth absolute right-5 top-4 font-ui text-[10px] text-[#F9F8F3]/65">0{index + 1}</span>
+      </div>
+      <div className="service-card-content p-6 md:p-7">
+        <div className="card-depth flex items-center justify-between">
+          <span className="grid h-10 w-10 place-items-center rounded-full border border-[#0A1931]/18 text-[#0A1931] transition-colors group-hover:border-[#C02228] group-hover:text-[#C02228]"><Icon size={19} strokeWidth={1.5} /></span>
+          <span className="h-px w-12 bg-[#D49A32]/55" aria-hidden="true" />
+        </div>
+        <h3 className="card-depth mt-7 font-display text-[2rem] leading-[.96] text-[#0A1931]">{productTitle}</h3>
+        <p className="card-depth mt-4 min-h-[4.5rem] text-[13px] leading-6 text-[#222222]/68">{copy.positioning}</p>
+        <div className="card-depth my-6 border-t border-[#0A1931]/12 pt-5">
+          <p className="font-ui text-[9px] font-bold uppercase tracking-[.16em] text-[#C02228]">Inclui</p>
+          <ul className="mt-3 grid gap-2.5">
+            {copy.points.map((point) => <li key={point} className="flex items-start gap-2 text-[12px] leading-4 text-[#0A1931]/78"><Check size={13} className="mt-px shrink-0 text-[#D49A32]" strokeWidth={2.5} /><span>{point}</span></li>)}
+          </ul>
+        </div>
+        <p className="card-depth min-h-[2.5rem] text-[11px] italic leading-5 text-[#222222]/52">{copy.audience}</p>
+        <span className="card-depth editorial-link mt-6 inline-flex items-center gap-2 border-b border-[#C02228]/45 pb-1.5 font-ui text-[10px] font-bold uppercase tracking-[.15em] text-[#C02228]">Explorar proteção <ArrowRight className="arrow" size={14} /></span>
+      </div>
+      <span className="card-sheen absolute inset-0 pointer-events-none" />
+    </div>
+  </Link>;
 }
 
 function Partners() {

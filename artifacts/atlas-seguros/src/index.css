@@ -177,6 +177,67 @@
   transition: transform .8s ease;
 }
 .service-card-3d:hover .card-sheen { transform: translateX(140%) skewX(-18deg); }
+.showcase-section {
+  isolation: isolate;
+}
+.showcase-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .32;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(10,25,49,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(10,25,49,.045) 1px, transparent 1px);
+  background-size: 68px 68px;
+}
+.showcase-orbit {
+  position: absolute;
+  border: 1px solid rgba(192,34,40,.16);
+  border-radius: 999px;
+  pointer-events: none;
+  transform: rotate(-18deg);
+}
+.showcase-orbit-one {
+  width: 32rem;
+  height: 14rem;
+  right: -12rem;
+  top: 9rem;
+}
+.showcase-orbit-two {
+  width: 25rem;
+  height: 11rem;
+  left: -13rem;
+  bottom: 10rem;
+  border-color: rgba(212,154,50,.25);
+  transform: rotate(22deg);
+}
+.showcase-grid {
+  align-items: stretch;
+}
+.showcase-grid .service-card-3d {
+  min-width: 0;
+}
+.service-card-image img {
+  filter: saturate(.72) contrast(1.04);
+}
+.service-card-empresarial .service-card-image img {
+  object-position: center 32%;
+}
+.service-card-vida .service-card-image img {
+  object-position: center 42%;
+}
+.service-card-content {
+  display: flex;
+  min-height: 28rem;
+  flex-direction: column;
+}
+.service-card-content .editorial-link {
+  margin-top: auto;
+}
+.service-card-3d:focus-visible {
+  outline: 2px solid #C02228;
+  outline-offset: 5px;
+  border-radius: .65rem;
+}
 @keyframes card-float-one {
   0%, 100% { transform: translateY(0) rotateZ(-.35deg); }
   50% { transform: translateY(-8px) rotateZ(.35deg); }
