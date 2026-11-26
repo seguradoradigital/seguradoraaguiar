@@ -118,7 +118,7 @@ function Logo({
       ? content.footer.logoSizePx || 56
       : large
         ? content.brand.logoSizePx || 88
-        : Math.max(36, Math.round((content.brand.logoSizePx || 88) * 0.65));
+        : Math.min(56, Math.max(36, content.brand.logoSizePx || 88));
 
   const src =
     variant === 'footer' && content.footer.logoUrl
