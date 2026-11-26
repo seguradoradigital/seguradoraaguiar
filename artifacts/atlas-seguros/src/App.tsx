@@ -1,4 +1,4 @@
-import { type FormEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { createContext, type FormEvent, type MouseEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -39,12 +39,22 @@ import { Link, Route, Router as WouterRouter, Switch, useLocation, useRoute } fr
 import NotFound from '@/pages/not-found';
 import AdminPage, { ADMIN_AUTH_KEY, ADMIN_PASSWORD } from '@/pages/AdminPage';
 import { SiteContentProvider, useSiteContent } from '@/lib/site-content-context';
-import type {
-  FooterLogoLocation,
-  IconKey,
-  ProductContent,
-  SocialPlatform,
+import {
+  getAttendants,
+  getFooterContactCards,
+  type AttendantItem,
+  type FooterCardLocation,
+  type FooterContactCard,
+  type FooterLogoLocation,
+  type IconKey,
+  type ProductContent,
+  type SocialPlatform,
 } from '@/lib/site-content';
+
+const WhatsappPickerContext = createContext<(customMessage?: string) => void>(() => {});
+function useWhatsappPicker() {
+  return useContext(WhatsappPickerContext);
+}
 
 const queryClient = new QueryClient();
 
@@ -195,17 +205,25 @@ function AdminPasswordModal({ onClose, onSuccess }: { onClose: () => void; onSuc
 
 function ContactModal({ onClose }: { onClose: () => void }) {
   const { content } = useSiteContent();
+  const attendants = getAttendants(content.contactInfo);
   const [name, setName] = useState('');
   const [subject, setSubject] = useState(content.products[0]?.title ?? 'Seguro Auto');
+  const [selectedAttendantId, setSelectedAttendantId] = useState(attendants[0]?.id ?? '');
 
+  const selectedAttendant =
+    attendants.find((a) => a.id === selectedAttendantId) ?? attendants[0];
   const primaryPhone =
     content.contactInfo.phones.find((p) => p.type === 'whatsapp' && p.whatsappNumber) ??
     content.contactInfo.phones[0];
   const primaryEmail = content.contactInfo.emails[0];
 
-  const wppText = `Olá equipe ${content.brand.companyName}! Meu nome é ${name || 'um cliente'} e gostaria de saber mais sobre ${subject}.`;
-  const wppLink = primaryPhone?.whatsappNumber
-    ? `https://wa.me/${primaryPhone.whatsappNumber}?text=${encodeURIComponent(wppText)}`
+  const baseGreeting = selectedAttendant?.prefilledMessage?.trim();
+  const wppText = baseGreeting
+    ? `${baseGreeting}${name ? ` Meu nome é ${name}.` : ''} Assunto: ${subject}.`
+    : `Olá ${selectedAttendant?.name || content.brand.companyName}! Meu nome é ${name || 'um cliente'} e gostaria de saber mais sobre ${subject}.`;
+  const targetWppNumber = selectedAttendant?.whatsappNumber || primaryPhone?.whatsappNumber || '';
+  const wppLink = targetWppNumber
+    ? `https://wa.me/${targetWppNumber}?text=${encodeURIComponent(wppText)}`
     : `tel:${primaryPhone?.display ?? ''}`;
 
   const mailSubject = `Interesse em ${subject}`;
@@ -272,14 +290,35 @@ function ContactModal({ onClose }: { onClose: () => void }) {
               ))}
             </select>
           </div>
+          {attendants.length > 0 && (
+            <div>
+              <label htmlFor="contact-attendant" className="mb-2 block font-ui text-xs font-bold text-[#0A1931]">
+                Com qual atendente deseja falar?
+              </label>
+              <select
+                id="contact-attendant"
+                value={selectedAttendant?.id ?? ''}
+                onChange={(e) => setSelectedAttendantId(e.target.value)}
+                className="w-full rounded-lg border border-[#0A1931]/15 bg-white px-4 py-3 text-sm text-[#0A1931] outline-none focus:border-[#C02228] focus:ring-1 focus:ring-[#C02228]"
+                data-testid="select-contact-attendant"
+              >
+                {attendants.map((att) => (
+                  <option key={att.id} value={att.id}>
+                    {att.name} {att.role ? `— ${att.role}` : ''} {att.displayPhone ? `(${att.displayPhone})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="mt-8 grid gap-3">
-          {primaryPhone && (
+          {(selectedAttendant || primaryPhone) && (
             <a
               href={wppLink}
               target="_blank"
               rel="noreferrer"
+              onClick={onClose}
               className="button-atlas flex items-center justify-between rounded-lg bg-[#C02228] px-5 py-4 font-ui text-sm font-bold text-[#F9F8F3]"
               data-testid="link-contact-whatsapp"
             >
@@ -310,6 +349,96 @@ function ContactModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+function WhatsappPickerModal({
+  customMessage,
+  onClose,
+}: {
+  customMessage: string;
+  onClose: () => void;
+}) {
+  const { content } = useSiteContent();
+  const attendants = getAttendants(content.contactInfo);
+
+  return (
+    <div
+      className="fixed inset-0 z-[85] grid place-items-center bg-[#0A1931]/75 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wpp-picker-title"
+      data-testid="modal-whatsapp-picker"
+    >
+      <div className="relative w-full max-w-lg overflow-hidden rounded-[1.4rem] bg-[#F9F8F3] p-7 shadow-2xl md:p-10">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar seleção de atendente"
+          className="absolute right-5 top-5 rounded-full p-2 text-[#0A1931]/60 hover:bg-[#0A1931]/10 hover:text-[#0A1931]"
+        >
+          <X size={19} />
+        </button>
+        <p className="font-ui text-xs font-bold uppercase tracking-[.18em] text-[#C02228]">
+          WhatsApp
+        </p>
+        <h2 id="wpp-picker-title" className="mt-3 font-display text-3xl leading-tight text-[#0A1931] md:text-4xl">
+          {content.contactInfo.attendantsModalTitle || 'Com quem você gostaria de falar?'}
+        </h2>
+        <p className="mt-3 text-sm leading-6 text-[#222222]/70">
+          {content.contactInfo.attendantsModalSubtitle ||
+            'Escolha uma de nossas atendentes para iniciar o atendimento no WhatsApp.'}
+        </p>
+
+        <div className="mt-6 grid max-h-[55vh] gap-3 overflow-y-auto pr-1">
+          {attendants.map((att) => {
+            const msg = customMessage || att.prefilledMessage || '';
+            const href = `https://wa.me/${att.whatsappNumber}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`;
+            return (
+              <a
+                key={att.id}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                onClick={onClose}
+                className="group flex items-center justify-between gap-4 rounded-xl border border-[#0A1931]/15 bg-white p-4 transition hover:border-[#C02228] hover:shadow-md"
+                data-testid={`attendant-option-${att.id}`}
+              >
+                <div className="flex items-center gap-3.5">
+                  {att.photoUrl ? (
+                    <img
+                      src={att.photoUrl}
+                      alt={att.name}
+                      className="h-12 w-12 shrink-0 rounded-full border border-[#0A1931]/10 object-cover"
+                    />
+                  ) : (
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#0A1931] font-display text-xl text-[#F9F8F3]">
+                      {(att.name || 'A').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <div>
+                    <p className="font-ui text-sm font-bold text-[#0A1931] group-hover:text-[#C02228]">
+                      {att.name}
+                    </p>
+                    {att.role && (
+                      <p className="text-xs text-[#222222]/60">{att.role}</p>
+                    )}
+                    {att.displayPhone && (
+                      <p className="mt-0.5 font-ui text-[11px] font-semibold text-[#0A1931]/75">
+                        {att.displayPhone}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#C02228] px-3.5 py-2 font-ui text-[11px] font-bold uppercase tracking-[.1em] text-white transition group-hover:bg-[#9e1b20]">
+                  <MessageCircle size={14} /> Chamar
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Header({ onContact }: { onContact: () => void }) {
   const { content } = useSiteContent();
   const [location] = useLocation();
@@ -334,21 +463,21 @@ function Header({ onContact }: { onContact: () => void }) {
         <nav className="hidden items-center gap-6 lg:flex" aria-label="Navegação principal">
           <Link
             href="/"
-            className={`nav-link font-ui text-[11px] font-bold uppercase tracking-[.13em] ${darkHeader ? 'text-[#F9F8F3]' : 'text-[#0A1931]'} ${location === '/' ? 'active' : ''}`}
+            className={`inline-flex items-center leading-none nav-link font-ui text-[11px] font-bold uppercase tracking-[.13em] ${darkHeader ? 'text-[#F9F8F3]' : 'text-[#0A1931]'} ${location === '/' ? 'active' : ''}`}
             data-testid="link-inicio"
           >
             {content.header.navHome}
           </Link>
           <Link
             href="/sobre"
-            className={`nav-link font-ui text-[11px] font-bold uppercase tracking-[.13em] ${darkHeader ? 'text-[#F9F8F3]' : 'text-[#0A1931]'}`}
+            className={`inline-flex items-center leading-none nav-link font-ui text-[11px] font-bold uppercase tracking-[.13em] ${darkHeader ? 'text-[#F9F8F3]' : 'text-[#0A1931]'}`}
             data-testid="link-sobre"
           >
             {content.header.navAbout}
           </Link>
-          <div className="group relative">
+          <div className="group relative flex items-center">
             <button
-              className={`flex items-center gap-1 nav-link font-ui text-[11px] font-bold uppercase tracking-[.13em] ${darkHeader ? 'text-[#F9F8F3]' : 'text-[#0A1931]'}`}
+              className={`inline-flex items-center gap-1 leading-none nav-link font-ui text-[11px] font-bold uppercase tracking-[.13em] ${darkHeader ? 'text-[#F9F8F3]' : 'text-[#0A1931]'}`}
               data-testid="button-seguros-menu"
             >
               {content.header.navProducts} <ChevronDown size={13} />
@@ -465,8 +594,129 @@ function FooterExtraLogos({ location }: { location: FooterLogoLocation }) {
   );
 }
 
+function FooterCardsSlot({
+  location,
+  cards,
+  onContact,
+}: {
+  location: FooterCardLocation;
+  cards: FooterContactCard[];
+  primaryWpp?: { whatsappNumber?: string; prefilledMessage?: string };
+  onContact: () => void;
+}) {
+  const openWhatsappPicker = useWhatsappPicker();
+  const matched = cards.filter((c) => (c.location || 'col4') === location);
+  if (matched.length === 0) return null;
+
+  const isRow = location === 'top-row' || location === 'bottom-row';
+
+  return (
+    <div
+      className={
+        isRow
+          ? 'container-atlas flex flex-wrap gap-5'
+          : location === 'col4'
+            ? 'grid gap-4'
+            : 'mt-6 grid gap-4'
+      }
+    >
+      {matched.map((card, idx) => {
+        const sizeClass =
+          card.size === 'compact'
+            ? isRow
+              ? 'p-4 w-full sm:w-[240px]'
+              : 'p-4 max-w-[240px]'
+            : card.size === 'large'
+              ? isRow
+                ? 'p-8 w-full sm:w-[360px]'
+                : 'p-8'
+              : isRow
+                ? 'p-6 w-full sm:w-[290px]'
+                : 'p-6';
+
+        const titleSizeClass =
+          card.size === 'compact'
+            ? 'text-2xl'
+            : card.size === 'large'
+              ? 'text-4xl'
+              : 'text-3xl';
+
+        const showName = Boolean(card.name) && !(card.logoUrl && card.hideNameWhenLogo !== false);
+
+        return (
+          <div
+            key={card.id}
+            className={`rounded-xl border border-[#0A1931]/10 bg-[#0A1931]/[.03] ${sizeClass}`}
+          >
+            {card.label && (
+              <p className="font-ui text-[10px] font-bold uppercase tracking-[.2em] text-[#C02228]">
+                {card.label}
+              </p>
+            )}
+            {card.logoUrl && (
+              <img
+                src={card.logoUrl}
+                alt={card.name || card.label || 'Logo'}
+                style={{ height: `${card.logoSizePx || 56}px` }}
+                className={`${card.label ? 'mt-4' : ''} w-auto max-w-full object-contain`}
+              />
+            )}
+            {showName && (
+              <p className={`${card.label || card.logoUrl ? 'mt-4' : ''} font-display ${titleSizeClass}`}>
+                {card.name}
+              </p>
+            )}
+            {card.role && (
+              <p className="mt-1 text-sm text-[#0A1931]/70">{card.role}</p>
+            )}
+            {card.buttonText && (
+              card.action === 'whatsapp' ? (
+                <button
+                  type="button"
+                  onClick={() => openWhatsappPicker()}
+                  className="mt-6 flex items-center gap-2 font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931] hover:text-[#C02228]"
+                  data-testid={idx === 0 ? 'button-footer-contact' : `button-footer-contact-${idx + 1}`}
+                >
+                  {card.buttonText} <ArrowRight size={15} />
+                </button>
+              ) : card.action === 'page' ? (
+                <Link
+                  href="/contato"
+                  className="mt-6 flex items-center gap-2 font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931] hover:text-[#C02228]"
+                  data-testid={idx === 0 ? 'button-footer-contact' : `button-footer-contact-${idx + 1}`}
+                >
+                  {card.buttonText} <ArrowRight size={15} />
+                </Link>
+              ) : card.action === 'url' && card.actionUrl ? (
+                <a
+                  href={card.actionUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-6 flex items-center gap-2 font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931] hover:text-[#C02228]"
+                  data-testid={idx === 0 ? 'button-footer-contact' : `button-footer-contact-${idx + 1}`}
+                >
+                  {card.buttonText} <ArrowRight size={15} />
+                </a>
+              ) : (
+                <button
+                  onClick={onContact}
+                  className="mt-6 flex items-center gap-2 font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931] hover:text-[#C02228]"
+                  data-testid={idx === 0 ? 'button-footer-contact' : `button-footer-contact-${idx + 1}`}
+                >
+                  {card.buttonText} <ArrowRight size={15} />
+                </button>
+              )
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: () => void }) {
   const { content } = useSiteContent();
+  const openWhatsappPicker = useWhatsappPicker();
   const logoPos = content.footer.logoPosition || 'col1';
   const navLinks =
     content.footer.navLinks && content.footer.navLinks.length > 0
@@ -479,7 +729,7 @@ function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: ()
   const primaryWpp =
     content.contactInfo.phones.find((p) => p.type === 'whatsapp' && p.whatsappNumber) ??
     content.contactInfo.phones[0];
-  const cardAction = content.footer.contactCardAction || 'modal';
+  const footerCards = getFooterContactCards(content.footer);
 
   return (
     <footer className="bg-[#F9F8F3] text-[#0A1931]">
@@ -488,6 +738,14 @@ function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: ()
           <Logo variant="footer" />
         </div>
       )}
+      <div className="pt-10 empty:hidden">
+        <FooterCardsSlot
+          location="top-row"
+          cards={footerCards}
+          primaryWpp={primaryWpp}
+          onContact={onContact}
+        />
+      </div>
       <div className="container-atlas grid gap-12 py-16 md:grid-cols-[1.35fr_1fr_1fr_1.2fr] md:py-20">
         <div>
           {logoPos === 'col1' && <Logo variant="footer" />}
@@ -496,24 +754,29 @@ function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: ()
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
             {content.contactInfo.phones.map((phone) => {
-              const msg = phone.prefilledMessage
-                ? `?text=${encodeURIComponent(phone.prefilledMessage)}`
-                : '';
-              const href =
-                phone.type === 'whatsapp' && phone.whatsappNumber
-                  ? `https://wa.me/${phone.whatsappNumber}${msg}`
-                  : `tel:${phone.display}`;
+              if (phone.type === 'whatsapp') {
+                return (
+                  <button
+                    key={phone.id}
+                    type="button"
+                    onClick={() => openWhatsappPicker(phone.prefilledMessage || '')}
+                    className="grid h-10 w-10 place-items-center rounded-full border border-[#0A1931]/20 text-[#0A1931] hover:border-[#C02228] hover:text-[#C02228]"
+                    aria-label={phone.label}
+                    title={`${phone.label}: ${phone.display}`}
+                  >
+                    <MessageCircle size={17} />
+                  </button>
+                );
+              }
               return (
                 <a
                   key={phone.id}
-                  href={href}
-                  target={phone.type === 'whatsapp' ? '_blank' : undefined}
-                  rel={phone.type === 'whatsapp' ? 'noreferrer' : undefined}
+                  href={`tel:${phone.display}`}
                   className="grid h-10 w-10 place-items-center rounded-full border border-[#0A1931]/20 text-[#0A1931] hover:border-[#C02228] hover:text-[#C02228]"
                   aria-label={phone.label}
                   title={`${phone.label}: ${phone.display}`}
                 >
-                  {phone.type === 'whatsapp' ? <MessageCircle size={17} /> : <Phone size={17} />}
+                  <Phone size={17} />
                 </a>
               );
             })}
@@ -554,6 +817,12 @@ function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: ()
             })}
           </div>
           <FooterExtraLogos location="col1" />
+          <FooterCardsSlot
+            location="col1"
+            cards={footerCards}
+            primaryWpp={primaryWpp}
+            onContact={onContact}
+          />
         </div>
         <div>
           <p className="font-ui text-[10px] font-bold uppercase tracking-[.2em] text-[#C02228]">
@@ -584,6 +853,12 @@ function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: ()
             )}
           </div>
           <FooterExtraLogos location="col2" />
+          <FooterCardsSlot
+            location="col2"
+            cards={footerCards}
+            primaryWpp={primaryWpp}
+            onContact={onContact}
+          />
         </div>
         <div>
           <p className="font-ui text-[10px] font-bold uppercase tracking-[.2em] text-[#C02228]">
@@ -602,6 +877,12 @@ function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: ()
             ))}
           </div>
           <FooterExtraLogos location="col3" />
+          <FooterCardsSlot
+            location="col3"
+            cards={footerCards}
+            primaryWpp={primaryWpp}
+            onContact={onContact}
+          />
         </div>
         <div>
           {logoPos === 'col4' && (
@@ -609,46 +890,22 @@ function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: ()
               <Logo variant="footer" />
             </div>
           )}
-          <div className="rounded-xl border border-[#0A1931]/10 bg-[#0A1931]/[.03] p-6">
-            <p className="font-ui text-[10px] font-bold uppercase tracking-[.2em] text-[#C02228]">
-              {content.footer.contactCardLabel}
-            </p>
-            <p className="mt-4 font-display text-3xl">
-              {content.footer.contactCardName || content.contactInfo.brokerName}
-            </p>
-            <p className="mt-1 text-sm text-[#0A1931]/70">
-              {content.footer.contactCardRole || content.contactInfo.brokerRole}
-            </p>
-            {cardAction === 'whatsapp' && primaryWpp?.whatsappNumber ? (
-              <a
-                href={`https://wa.me/${primaryWpp.whatsappNumber}${primaryWpp.prefilledMessage ? `?text=${encodeURIComponent(primaryWpp.prefilledMessage)}` : ''}`}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 flex items-center gap-2 font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931] hover:text-[#C02228]"
-                data-testid="button-footer-contact"
-              >
-                {content.footer.contactCardButton} <ArrowRight size={15} />
-              </a>
-            ) : cardAction === 'page' ? (
-              <Link
-                href="/contato"
-                className="mt-6 flex items-center gap-2 font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931] hover:text-[#C02228]"
-                data-testid="button-footer-contact"
-              >
-                {content.footer.contactCardButton} <ArrowRight size={15} />
-              </Link>
-            ) : (
-              <button
-                onClick={onContact}
-                className="mt-6 flex items-center gap-2 font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931] hover:text-[#C02228]"
-                data-testid="button-footer-contact"
-              >
-                {content.footer.contactCardButton} <ArrowRight size={15} />
-              </button>
-            )}
-          </div>
+          <FooterCardsSlot
+            location="col4"
+            cards={footerCards}
+            primaryWpp={primaryWpp}
+            onContact={onContact}
+          />
           <FooterExtraLogos location="col4" />
         </div>
+      </div>
+      <div className="pb-10 empty:hidden">
+        <FooterCardsSlot
+          location="bottom-row"
+          cards={footerCards}
+          primaryWpp={primaryWpp}
+          onContact={onContact}
+        />
       </div>
       <div className="container-atlas flex flex-col justify-between gap-3 border-t border-[#0A1931]/10 py-6 text-[10px] text-[#0A1931]/50 md:flex-row md:items-center">
         <span className="flex flex-wrap items-center gap-4">
@@ -676,6 +933,7 @@ function Footer({ onContact, onOpenAdm }: { onContact: () => void; onOpenAdm: ()
 function Shell({ children }: { children: ReactNode }) {
   const [contact, setContact] = useState(false);
   const [admModal, setAdmModal] = useState(false);
+  const [wppPickerMsg, setWppPickerMsg] = useState<string | null>(null);
   const [, setLocation] = useLocation();
 
   useEffect(() => {
@@ -719,21 +977,29 @@ function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="noise min-h-[100dvh] bg-[#F9F8F3]">
-      <Header onContact={() => setContact(true)} />
-      {children}
-      <Footer onContact={() => setContact(true)} onOpenAdm={handleOpenAdm} />
-      {contact && <ContactModal onClose={() => setContact(false)} />}
-      {admModal && (
-        <AdminPasswordModal
-          onClose={() => setAdmModal(false)}
-          onSuccess={() => {
-            setAdmModal(false);
-            setLocation('/admin');
-          }}
-        />
-      )}
-    </div>
+    <WhatsappPickerContext.Provider value={(msg) => setWppPickerMsg(msg ?? '')}>
+      <div className="noise min-h-[100dvh] bg-[#F9F8F3]">
+        <Header onContact={() => setContact(true)} />
+        {children}
+        <Footer onContact={() => setContact(true)} onOpenAdm={handleOpenAdm} />
+        {contact && <ContactModal onClose={() => setContact(false)} />}
+        {wppPickerMsg !== null && (
+          <WhatsappPickerModal
+            customMessage={wppPickerMsg}
+            onClose={() => setWppPickerMsg(null)}
+          />
+        )}
+        {admModal && (
+          <AdminPasswordModal
+            onClose={() => setAdmModal(false)}
+            onSuccess={() => {
+              setAdmModal(false);
+              setLocation('/admin');
+            }}
+          />
+        )}
+      </div>
+    </WhatsappPickerContext.Provider>
   );
 }
 
@@ -1009,6 +1275,7 @@ function Partners() {
 
 function ContactBand() {
   const { content } = useSiteContent();
+  const openWhatsappPicker = useWhatsappPicker();
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
 
@@ -1066,8 +1333,9 @@ function ContactBand() {
           </div>
 
           <div className="absolute -bottom-8 left-1/2 z-20 -translate-x-1/2">
-            <Link
-              href="/contato"
+            <button
+              type="button"
+              onClick={() => openWhatsappPicker()}
               className="group relative flex items-center gap-4 whitespace-nowrap rounded-full bg-[#C02228] px-8 py-5 font-ui text-xs font-bold uppercase tracking-[.15em] text-[#F9F8F3] shadow-[0_15px_30px_rgba(192,34,40,0.3)] transition-all hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(192,34,40,0.5)] md:text-sm"
               data-testid="button-contact-band"
             >
@@ -1075,7 +1343,7 @@ function ContactBand() {
               <span className="grid h-8 w-8 place-items-center rounded-full bg-[#F9F8F3] text-[#C02228] transition-transform group-hover:scale-110">
                 <ArrowRight size={16} strokeWidth={2.5} />
               </span>
-            </Link>
+            </button>
           </div>
         </div>
       </div>
@@ -1383,99 +1651,202 @@ function InfoPage({ type }: { type: 'solutions' | 'insights' | 'contact' }) {
   );
 }
 
+function AttendantContactBlock({ att }: { att: AttendantItem }) {
+  const msg = att.prefilledMessage ? `?text=${encodeURIComponent(att.prefilledMessage)}` : '';
+  return (
+    <div>
+      <p className="font-script text-5xl text-[#D49A32]">{att.name}</p>
+      {att.role && (
+        <p className="mt-2 font-ui text-xs uppercase tracking-[.15em] text-[#222222]/55">
+          {att.role}
+        </p>
+      )}
+      <div className="mt-8 grid gap-4 text-sm text-[#222222]/70">
+        {(att.displayPhone || att.whatsappNumber) && (
+          <a
+            href={
+              att.whatsappNumber
+                ? `https://wa.me/${att.whatsappNumber}${msg}`
+                : `tel:${att.displayPhone}`
+            }
+            target={att.whatsappNumber ? '_blank' : undefined}
+            rel={att.whatsappNumber ? 'noreferrer' : undefined}
+            className="flex items-center gap-3 hover:text-[#C02228]"
+          >
+            <MessageCircle size={18} className="text-[#C02228]" />
+            <span>
+              {att.displayPhone || att.whatsappNumber}
+              {att.phoneLabel ? (
+                <span className="ml-2 text-xs text-[#222222]/45">({att.phoneLabel})</span>
+              ) : null}
+            </span>
+          </a>
+        )}
+        {att.email && (
+          <a href={`mailto:${att.email}`} className="flex items-center gap-3 hover:text-[#C02228]">
+            <Mail size={18} className="text-[#C02228]" />
+            <span>
+              {att.email}
+              {att.emailLabel ? (
+                <span className="ml-2 text-xs text-[#222222]/45">({att.emailLabel})</span>
+              ) : null}
+            </span>
+          </a>
+        )}
+        {att.socialHandle && (
+          <a
+            href={att.socialUrl || '#'}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-3 hover:text-[#C02228]"
+          >
+            <Instagram size={18} className="text-[#C02228]" /> {att.socialHandle}
+          </a>
+        )}
+        {att.businessHours && (
+          <span className="flex items-center gap-3">
+            <Clock3 size={18} className="text-[#C02228]" /> {att.businessHours}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ContactPanel() {
   const { content } = useSiteContent();
+  const openWhatsappPicker = useWhatsappPicker();
   const info = content.contactInfo;
   const primaryPhone =
     info.phones.find((p) => p.type === 'whatsapp' && p.whatsappNumber) ?? info.phones[0];
+  const attendants = getAttendants(info);
+  const extraAttendants = attendants.slice(1);
+  const leftAttendants = extraAttendants.filter(
+    (a) => (a.contactPagePosition || 'left-column') === 'left-column',
+  );
+  const rightAttendants = extraAttendants.filter((a) => a.contactPagePosition === 'right-column');
+  const belowAttendants = extraAttendants.filter((a) => a.contactPagePosition === 'below-full');
 
   return (
-    <section className="container-atlas grid gap-12 py-20 md:grid-cols-2 md:py-28">
-      <div>
-        <p className="font-script text-5xl text-[#D49A32]">{info.brokerName}</p>
-        <p className="mt-2 font-ui text-xs uppercase tracking-[.15em] text-[#222222]/55">
-          {info.brokerRole}
-        </p>
-        <div className="mt-10 grid gap-4 text-sm text-[#222222]/70">
-          {info.phones.map((phone, idx) => (
-            <a
-              key={phone.id}
-              href={
-                phone.type === 'whatsapp' && phone.whatsappNumber
-                  ? `https://wa.me/${phone.whatsappNumber}`
-                  : `tel:${phone.display}`
-              }
-              target={phone.type === 'whatsapp' ? '_blank' : undefined}
-              rel={phone.type === 'whatsapp' ? 'noreferrer' : undefined}
-              className="flex items-center gap-3 hover:text-[#C02228]"
-              data-testid={idx === 0 ? 'contact-panel-whatsapp' : `contact-panel-phone-${idx}`}
-            >
-              {phone.type === 'whatsapp' ? (
-                <MessageCircle size={18} className="text-[#C02228]" />
-              ) : (
-                <Phone size={18} className="text-[#C02228]" />
-              )}
-              <span>
-                {phone.display}
-                {phone.label ? <span className="ml-2 text-xs text-[#222222]/45">({phone.label})</span> : null}
+    <section className="container-atlas py-20 md:py-28">
+      <div className="grid gap-12 md:grid-cols-2">
+        <div className="grid content-start gap-12">
+          <div>
+            <p className="font-script text-5xl text-[#D49A32]">
+              {attendants[0]?.name || info.brokerName}
+            </p>
+            <p className="mt-2 font-ui text-xs uppercase tracking-[.15em] text-[#222222]/55">
+              {attendants[0]?.role || info.brokerRole}
+            </p>
+            <div className="mt-10 grid gap-4 text-sm text-[#222222]/70">
+              {info.phones.map((phone, idx) => (
+                <a
+                  key={phone.id}
+                  href={
+                    phone.type === 'whatsapp' && phone.whatsappNumber
+                      ? `https://wa.me/${phone.whatsappNumber}${phone.prefilledMessage ? `?text=${encodeURIComponent(phone.prefilledMessage)}` : ''}`
+                      : `tel:${phone.display}`
+                  }
+                  target={phone.type === 'whatsapp' ? '_blank' : undefined}
+                  rel={phone.type === 'whatsapp' ? 'noreferrer' : undefined}
+                  className="flex items-center gap-3 hover:text-[#C02228]"
+                  data-testid={idx === 0 ? 'contact-panel-whatsapp' : `contact-panel-phone-${idx}`}
+                >
+                  {phone.type === 'whatsapp' ? (
+                    <MessageCircle size={18} className="text-[#C02228]" />
+                  ) : (
+                    <Phone size={18} className="text-[#C02228]" />
+                  )}
+                  <span>
+                    {phone.display}
+                    {phone.label ? <span className="ml-2 text-xs text-[#222222]/45">({phone.label})</span> : null}
+                  </span>
+                </a>
+              ))}
+              {info.emails.map((item, idx) => {
+                const params = new URLSearchParams();
+                if (item.prefilledSubject) params.set('subject', item.prefilledSubject);
+                if (item.prefilledBody) params.set('body', item.prefilledBody);
+                const query = params.toString();
+                return (
+                  <a
+                    key={item.id}
+                    href={`mailto:${item.email}${query ? `?${query}` : ''}`}
+                    className="flex items-center gap-3 hover:text-[#C02228]"
+                    data-testid={idx === 0 ? 'contact-panel-email' : `contact-panel-email-${idx}`}
+                  >
+                    <Mail size={18} className="text-[#C02228]" />
+                    <span>
+                      {item.email}
+                      {item.label ? <span className="ml-2 text-xs text-[#222222]/45">({item.label})</span> : null}
+                    </span>
+                  </a>
+                );
+              })}
+              {info.socials.map((soc, idx) => {
+                const SocIcon = getSocialIcon(soc.platform);
+                return (
+                  <a
+                    key={soc.id}
+                    href={soc.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-3 hover:text-[#C02228]"
+                    data-testid={idx === 0 ? 'contact-panel-instagram' : `contact-panel-social-${idx}`}
+                  >
+                    <SocIcon size={18} className="text-[#C02228]" /> {soc.handle}
+                  </a>
+                );
+              })}
+              <span className="flex items-center gap-3">
+                <Clock3 size={18} className="text-[#C02228]" /> {info.businessHours}
               </span>
-            </a>
+            </div>
+          </div>
+
+          {leftAttendants.map((att) => (
+            <div key={att.id} className="border-t border-[#0A1931]/10 pt-10">
+              <AttendantContactBlock att={att} />
+            </div>
           ))}
-          {info.emails.map((item, idx) => (
-            <a
-              key={item.id}
-              href={`mailto:${item.email}`}
-              className="flex items-center gap-3 hover:text-[#C02228]"
-              data-testid={idx === 0 ? 'contact-panel-email' : `contact-panel-email-${idx}`}
-            >
-              <Mail size={18} className="text-[#C02228]" />
-              <span>
-                {item.email}
-                {item.label ? <span className="ml-2 text-xs text-[#222222]/45">({item.label})</span> : null}
-              </span>
-            </a>
+        </div>
+
+        <div className="grid content-start gap-10">
+          <div className="rounded-xl bg-[#E8E4D8] p-7 md:p-10">
+            <p className="font-ui text-[10px] font-bold uppercase tracking-[.15em] text-[#C02228]">
+              {info.digitalCardLabel}
+            </p>
+            <h2 className="mt-4 font-display text-4xl leading-none text-[#0A1931]">
+              {info.digitalCardTitle}
+            </h2>
+            <p className="mt-5 text-sm leading-7 text-[#222222]/65">{info.digitalCardDescription}</p>
+            {(attendants.length > 0 || primaryPhone) && (
+              <button
+                type="button"
+                onClick={() => openWhatsappPicker()}
+                className="button-atlas mt-8 inline-flex items-center gap-3 rounded-full bg-[#C02228] px-6 py-4 font-ui text-xs font-bold uppercase tracking-[.13em] text-[#F9F8F3]"
+                data-testid="contact-panel-button"
+              >
+                {info.digitalCardButton} <ArrowRight size={15} />
+              </button>
+            )}
+          </div>
+
+          {rightAttendants.map((att) => (
+            <div key={att.id} className="border-t border-[#0A1931]/10 pt-8">
+              <AttendantContactBlock att={att} />
+            </div>
           ))}
-          {info.socials.map((soc, idx) => (
-            <a
-              key={soc.id}
-              href={soc.url}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 hover:text-[#C02228]"
-              data-testid={idx === 0 ? 'contact-panel-instagram' : `contact-panel-social-${idx}`}
-            >
-              <Instagram size={18} className="text-[#C02228]" /> {soc.handle}
-            </a>
-          ))}
-          <span className="flex items-center gap-3">
-            <Clock3 size={18} className="text-[#C02228]" /> {info.businessHours}
-          </span>
         </div>
       </div>
-      <div className="rounded-xl bg-[#E8E4D8] p-7 md:p-10">
-        <p className="font-ui text-[10px] font-bold uppercase tracking-[.15em] text-[#C02228]">
-          {info.digitalCardLabel}
-        </p>
-        <h2 className="mt-4 font-display text-4xl leading-none text-[#0A1931]">
-          {info.digitalCardTitle}
-        </h2>
-        <p className="mt-5 text-sm leading-7 text-[#222222]/65">{info.digitalCardDescription}</p>
-        {primaryPhone && (
-          <a
-            href={
-              primaryPhone.whatsappNumber
-                ? `https://wa.me/${primaryPhone.whatsappNumber}`
-                : `tel:${primaryPhone.display}`
-            }
-            target="_blank"
-            rel="noreferrer"
-            className="button-atlas mt-8 inline-flex items-center gap-3 rounded-full bg-[#C02228] px-6 py-4 font-ui text-xs font-bold uppercase tracking-[.13em] text-[#F9F8F3]"
-            data-testid="contact-panel-button"
-          >
-            {info.digitalCardButton} <ArrowRight size={15} />
-          </a>
-        )}
-      </div>
+
+      {belowAttendants.length > 0 && (
+        <div className="mt-16 grid gap-12 border-t border-[#0A1931]/10 pt-14 md:grid-cols-2 lg:grid-cols-3">
+          {belowAttendants.map((att) => (
+            <AttendantContactBlock key={att.id} att={att} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

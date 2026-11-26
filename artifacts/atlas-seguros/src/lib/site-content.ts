@@ -78,6 +78,25 @@ export interface SocialLinkItem {
   platform?: SocialPlatform;
 }
 
+export type AttendantContactPosition = 'left-column' | 'right-column' | 'below-full';
+
+export interface AttendantItem {
+  id: string;
+  name: string;
+  role: string;
+  whatsappNumber: string;
+  displayPhone: string;
+  phoneLabel?: string;
+  email?: string;
+  emailLabel?: string;
+  socialHandle?: string;
+  socialUrl?: string;
+  businessHours?: string;
+  prefilledMessage?: string;
+  photoUrl?: string;
+  contactPagePosition?: AttendantContactPosition;
+}
+
 export type FooterLogoLocation = 'col1' | 'col2' | 'col3' | 'col4' | 'bottom';
 
 export interface FooterExtraLogo {
@@ -92,6 +111,24 @@ export interface FooterNavLink {
   id: string;
   label: string;
   href: string;
+}
+
+export type FooterCardLocation = 'col1' | 'col2' | 'col3' | 'col4' | 'top-row' | 'bottom-row';
+export type FooterCardSize = 'compact' | 'normal' | 'large';
+
+export interface FooterContactCard {
+  id: string;
+  label: string;
+  name: string;
+  logoUrl?: string;
+  logoSizePx?: number;
+  hideNameWhenLogo?: boolean;
+  role: string;
+  buttonText: string;
+  action: 'modal' | 'whatsapp' | 'page' | 'url';
+  actionUrl?: string;
+  location: FooterCardLocation;
+  size: FooterCardSize;
 }
 
 export interface SiteContent {
@@ -189,6 +226,9 @@ export interface SiteContent {
     phones: ContactPhoneItem[];
     emails: ContactEmailItem[];
     socials: SocialLinkItem[];
+    attendantsModalTitle?: string;
+    attendantsModalSubtitle?: string;
+    attendants?: AttendantItem[];
     modalLabel: string;
     modalTitle: string;
     modalDescription: string;
@@ -216,6 +256,7 @@ export interface SiteContent {
     contactCardRole: string;
     contactCardButton: string;
     contactCardAction: 'modal' | 'whatsapp' | 'page';
+    contactCards?: FooterContactCard[];
     copyrightText: string;
     legalText: string;
   };
@@ -673,6 +714,26 @@ export const defaultSiteContent: SiteContent = {
         platform: 'instagram',
       },
     ],
+    attendantsModalTitle: 'Com quem você gostaria de falar?',
+    attendantsModalSubtitle: 'Escolha uma de nossas atendentes para iniciar o atendimento no WhatsApp.',
+    attendants: [
+      {
+        id: 'att-1',
+        name: 'Vanessa Aguiar',
+        role: 'Corretora de Seguros',
+        whatsappNumber: '5562999621647',
+        displayPhone: '(62) 9 9962-1647',
+        phoneLabel: 'WhatsApp Principal',
+        email: 'sirlei.corretora10@gmail.com',
+        emailLabel: 'E-mail Corretora',
+        socialHandle: '@vanessa.aaguiar',
+        socialUrl: 'https://instagram.com/vanessa.aaguiar',
+        businessHours: 'Segunda a sexta, das 8h às 18h',
+        prefilledMessage: 'Olá! Gostaria de fazer uma cotação.',
+        photoUrl: '',
+        contactPagePosition: 'left-column',
+      },
+    ],
     modalLabel: 'Triagem rápida',
     modalTitle: 'Como podemos ajudar?',
     modalDescription:
@@ -707,10 +768,76 @@ export const defaultSiteContent: SiteContent = {
     contactCardRole: 'Corretora de Seguros',
     contactCardButton: 'Abrir canal de atendimento',
     contactCardAction: 'modal',
+    contactCards: [
+      {
+        id: 'fc-1',
+        label: 'Fale comigo',
+        name: 'Vanessa Aguiar',
+        logoUrl: '',
+        logoSizePx: 56,
+        hideNameWhenLogo: true,
+        role: 'Corretora de Seguros',
+        buttonText: 'Abrir canal de atendimento',
+        action: 'modal',
+        actionUrl: '',
+        location: 'col4',
+        size: 'normal',
+      },
+    ],
     copyrightText: '© 2026 Sirlei Aguiar Corretora de Seguros. Todos os direitos reservados.',
     legalText: 'Atendimento em todo o Brasil · SUSEP sob consulta',
   },
 };
+
+export function getFooterContactCards(footer: SiteContent['footer']): FooterContactCard[] {
+  if (Array.isArray(footer.contactCards)) {
+    return footer.contactCards;
+  }
+  return [
+    {
+      id: 'fc-1',
+      label: footer.contactCardLabel || 'Fale comigo',
+      name: footer.contactCardName || 'Vanessa Aguiar',
+      logoUrl: '',
+      logoSizePx: 56,
+      hideNameWhenLogo: true,
+      role: footer.contactCardRole || 'Corretora de Seguros',
+      buttonText: footer.contactCardButton || 'Abrir canal de atendimento',
+      action: footer.contactCardAction || 'modal',
+      actionUrl: '',
+      location: 'col4',
+      size: 'normal',
+    },
+  ];
+}
+
+export function getAttendants(contactInfo: SiteContent['contactInfo']): AttendantItem[] {
+  if (Array.isArray(contactInfo.attendants) && contactInfo.attendants.length > 0) {
+    return contactInfo.attendants;
+  }
+  const primaryWpp =
+    contactInfo.phones.find((p) => p.type === 'whatsapp' && p.whatsappNumber) ??
+    contactInfo.phones[0];
+  if (!primaryWpp?.whatsappNumber) return [];
+  return [
+    {
+      id: 'att-fallback',
+      name: contactInfo.brokerName || 'Atendimento',
+      role: contactInfo.brokerRole || 'Corretora de Seguros',
+      whatsappNumber: primaryWpp.whatsappNumber,
+      displayPhone: primaryWpp.display || '',
+      phoneLabel: primaryWpp.label || 'WhatsApp',
+      email: contactInfo.emails[0]?.email || '',
+      emailLabel: contactInfo.emails[0]?.label || '',
+      socialHandle: contactInfo.socials[0]?.handle || '',
+      socialUrl: contactInfo.socials[0]?.url || '',
+      businessHours: contactInfo.businessHours || '',
+      prefilledMessage: primaryWpp.prefilledMessage || '',
+      photoUrl: '',
+      contactPagePosition: 'left-column',
+    },
+  ];
+}
 
 const DB_NAME = 'atlas_seguros_cms';
 const STORE_NAME = 'site_content';

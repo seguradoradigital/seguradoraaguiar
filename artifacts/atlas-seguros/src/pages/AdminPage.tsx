@@ -22,7 +22,14 @@ import {
 import { useSiteContent } from '@/lib/site-content-context';
 import {
   defaultSiteContent,
+  getAttendants,
+  getFooterContactCards,
   uploadOrReadImage,
+  type AttendantContactPosition,
+  type AttendantItem,
+  type FooterCardLocation,
+  type FooterCardSize,
+  type FooterContactCard,
   type FooterLogoLocation,
   type PartnerItem,
   type SiteContent,
@@ -1202,6 +1209,235 @@ export default function AdminPage() {
 
         {activeTab === 'contatos' && (
           <>
+            <SectionCard
+              title="Atendentes (WhatsApp & Página de Contatos)"
+              subtitle="Adicione, edite ou exclua atendentes. Ao clicar em botões de WhatsApp no site, o visitante escolhe com qual atendente deseja falar. Novas atendentes também aparecem na página /contato."
+            >
+              <div className="grid gap-4 md:grid-cols-2">
+                <TextInput
+                  label="Título da janela de escolha de atendente"
+                  value={content.contactInfo.attendantsModalTitle || 'Com quem você gostaria de falar?'}
+                  onChange={(v) => patch('contactInfo', { attendantsModalTitle: v })}
+                />
+                <TextInput
+                  label="Subtítulo da janela de escolha"
+                  value={
+                    content.contactInfo.attendantsModalSubtitle ||
+                    'Escolha uma de nossas atendentes para iniciar o atendimento no WhatsApp.'
+                  }
+                  onChange={(v) => patch('contactInfo', { attendantsModalSubtitle: v })}
+                />
+              </div>
+
+              {(() => {
+                const attendants = getAttendants(content.contactInfo);
+                const saveAttendants = (next: AttendantItem[]) => {
+                  patch('contactInfo', { attendants: next });
+                };
+                const updateAttendantAt = (idx: number, partial: Partial<AttendantItem>) => {
+                  saveAttendants(attendants.map((a, i) => (i === idx ? { ...a, ...partial } : a)));
+                };
+                const moveAttendant = (idx: number, dir: -1 | 1) => {
+                  const target = idx + dir;
+                  if (target < 0 || target >= attendants.length) return;
+                  const copy = [...attendants];
+                  const [item] = copy.splice(idx, 1);
+                  copy.splice(target, 0, item);
+                  saveAttendants(copy);
+                };
+
+                return (
+                  <div className="grid gap-4">
+                    {attendants.map((att, idx) => (
+                      <div
+                        key={att.id}
+                        className="grid gap-4 rounded-xl border border-[#0A1931]/15 bg-[#F9F8F3] p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0A1931]/10 pb-2.5">
+                          <span className="font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931]">
+                            Atendente #{idx + 1} — {att.name || 'Sem nome'}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => moveAttendant(idx, -1)}
+                              disabled={idx === 0}
+                              className="rounded border border-[#0A1931]/15 bg-white p-1.5 text-[#0A1931] hover:bg-[#E8E4D8] disabled:opacity-30"
+                              title="Mover para cima"
+                            >
+                              <ArrowUp size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveAttendant(idx, 1)}
+                              disabled={idx === attendants.length - 1}
+                              className="rounded border border-[#0A1931]/15 bg-white p-1.5 text-[#0A1931] hover:bg-[#E8E4D8] disabled:opacity-30"
+                              title="Mover para baixo"
+                            >
+                              <ArrowDown size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                saveAttendants(attendants.filter((_, i) => i !== idx));
+                                notify('Atendente removida.');
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-[#C02228]/30 bg-[#C02228]/10 px-2.5 py-1 text-xs font-semibold text-[#C02228] hover:bg-[#C02228] hover:text-white"
+                            >
+                              <Trash2 size={12} /> Excluir
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-3 md:grid-cols-3">
+                          <TextInput
+                            label="Nome da atendente"
+                            value={att.name}
+                            onChange={(v) => updateAttendantAt(idx, { name: v })}
+                            placeholder="Ex: Vanessa Aguiar"
+                          />
+                          <TextInput
+                            label="Cargo / Especialidade"
+                            value={att.role}
+                            onChange={(v) => updateAttendantAt(idx, { role: v })}
+                            placeholder="Ex: Corretora de Seguros"
+                          />
+                          <div>
+                            <FieldLabel>Posição na página de Contatos</FieldLabel>
+                            <select
+                              value={att.contactPagePosition || 'left-column'}
+                              onChange={(e) =>
+                                updateAttendantAt(idx, {
+                                  contactPagePosition: e.target.value as AttendantContactPosition,
+                                })
+                              }
+                              className="w-full rounded-lg border border-[#0A1931]/15 bg-white px-3.5 py-2.5 text-sm text-[#0A1931]"
+                            >
+                              <option value="left-column">Coluna esquerda (Padrão)</option>
+                              <option value="right-column">Coluna direita (Abaixo do card digital)</option>
+                              <option value="below-full">Abaixo em destaque (Grade)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-3 md:grid-cols-3">
+                          <TextInput
+                            label="Telefone formatado"
+                            value={att.displayPhone}
+                            onChange={(v) => updateAttendantAt(idx, { displayPhone: v })}
+                            placeholder="(62) 9 9962-1647"
+                          />
+                          <TextInput
+                            label="WhatsApp (somente dígitos com DDI)"
+                            value={att.whatsappNumber}
+                            onChange={(v) =>
+                              updateAttendantAt(idx, { whatsappNumber: v.replace(/\D/g, '') })
+                            }
+                            placeholder="5562999621647"
+                          />
+                          <TextInput
+                            label="Rótulo do telefone"
+                            value={att.phoneLabel || ''}
+                            onChange={(v) => updateAttendantAt(idx, { phoneLabel: v })}
+                            placeholder="Ex: WhatsApp Principal"
+                          />
+                        </div>
+
+                        <div className="grid gap-3 md:grid-cols-4">
+                          <TextInput
+                            label="E-mail (opcional)"
+                            value={att.email || ''}
+                            onChange={(v) => updateAttendantAt(idx, { email: v })}
+                            placeholder="email@corretora.com"
+                          />
+                          <TextInput
+                            label="Rótulo do e-mail (opcional)"
+                            value={att.emailLabel || ''}
+                            onChange={(v) => updateAttendantAt(idx, { emailLabel: v })}
+                            placeholder="Ex: E-mail Comercial"
+                          />
+                          <TextInput
+                            label="Instagram / Rede (opcional)"
+                            value={att.socialHandle || ''}
+                            onChange={(v) => updateAttendantAt(idx, { socialHandle: v })}
+                            placeholder="@perfil"
+                          />
+                          <TextInput
+                            label="Link da rede social (opcional)"
+                            value={att.socialUrl || ''}
+                            onChange={(v) => updateAttendantAt(idx, { socialUrl: v })}
+                            placeholder="https://instagram.com/..."
+                          />
+                        </div>
+
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <TextInput
+                            label="Horário de atendimento (opcional)"
+                            value={att.businessHours || ''}
+                            onChange={(v) => updateAttendantAt(idx, { businessHours: v })}
+                            placeholder="Segunda a sexta, das 8h às 18h"
+                          />
+                          <TextInput
+                            label="Mensagem pronta no WhatsApp (opcional)"
+                            value={att.prefilledMessage || ''}
+                            onChange={(v) => updateAttendantAt(idx, { prefilledMessage: v })}
+                            placeholder="Olá! Gostaria de fazer uma cotação."
+                          />
+                        </div>
+
+                        <div className="grid gap-2">
+                          <div className="flex items-center justify-between">
+                            <FieldLabel>Foto da atendente (opcional — aparece na escolha do WhatsApp)</FieldLabel>
+                            {att.photoUrl && (
+                              <button
+                                type="button"
+                                onClick={() => updateAttendantAt(idx, { photoUrl: '' })}
+                                className="text-xs font-semibold text-[#C02228] hover:underline"
+                              >
+                                Remover foto
+                              </button>
+                            )}
+                          </div>
+                          <ImageUploadField
+                            label="Subir foto da atendente"
+                            value={att.photoUrl || ''}
+                            onChange={(url) => updateAttendantAt(idx, { photoUrl: url })}
+                          />
+                        </div>
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newAtt: AttendantItem = {
+                          id: `att-${Date.now()}`,
+                          name: 'Nova Atendente',
+                          role: 'Consultora de Seguros',
+                          whatsappNumber: '5562999621647',
+                          displayPhone: '(62) 9 0000-0000',
+                          phoneLabel: 'WhatsApp',
+                          email: '',
+                          emailLabel: '',
+                          socialHandle: '',
+                          socialUrl: '',
+                          businessHours: 'Segunda a sexta, das 8h às 18h',
+                          prefilledMessage: 'Olá! Gostaria de atendimento.',
+                          photoUrl: '',
+                          contactPagePosition: 'left-column',
+                        };
+                        saveAttendants([...attendants, newAtt]);
+                        notify('Nova atendente adicionada!');
+                      }}
+                      className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#C02228] px-4 py-2.5 font-ui text-xs font-bold text-[#F9F8F3] hover:bg-[#9e1b20]"
+                    >
+                      <Plus size={14} /> Adicionar nova atendente
+                    </button>
+                  </div>
+                );
+              })()}
+            </SectionCard>
+
             <SectionCard title="Corretora Responsável & Horário">
               <div className="grid gap-4 md:grid-cols-3">
                 <TextInput
@@ -1899,47 +2135,248 @@ export default function AdminPage() {
               </div>
 
               <div className="grid gap-4 rounded-xl border border-[#0A1931]/10 bg-[#F9F8F3] p-4">
-                <FieldLabel>Card lateral ('Fale comigo')</FieldLabel>
-                <div className="grid gap-3 md:grid-cols-3">
-                  <TextInput
-                    label="Rótulo superior"
-                    value={content.footer.contactCardLabel}
-                    onChange={(v) => patch('footer', { contactCardLabel: v })}
-                  />
-                  <TextInput
-                    label="Nome em destaque"
-                    value={content.footer.contactCardName || content.contactInfo.brokerName}
-                    onChange={(v) => patch('footer', { contactCardName: v })}
-                  />
-                  <TextInput
-                    label="Cargo / Subtítulo"
-                    value={content.footer.contactCardRole || content.contactInfo.brokerRole}
-                    onChange={(v) => patch('footer', { contactCardRole: v })}
-                  />
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <TextInput
-                    label="Texto do botão"
-                    value={content.footer.contactCardButton}
-                    onChange={(v) => patch('footer', { contactCardButton: v })}
-                  />
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <FieldLabel>Ação ao clicar no botão</FieldLabel>
-                    <select
-                      value={content.footer.contactCardAction || 'modal'}
-                      onChange={(e) =>
-                        patch('footer', {
-                          contactCardAction: e.target.value as 'modal' | 'whatsapp' | 'page',
-                        })
-                      }
-                      className="w-full rounded-lg border border-[#0A1931]/15 bg-white px-3.5 py-2.5 text-sm text-[#0A1931]"
-                    >
-                      <option value="modal">Abrir janela de triagem rápida</option>
-                      <option value="whatsapp">Abrir WhatsApp principal com mensagem pronta</option>
-                      <option value="page">Ir para página /contato</option>
-                    </select>
+                    <FieldLabel>Cards do Rodapé ('Fale comigo' e outros)</FieldLabel>
+                    <p className="text-xs text-[#222222]/60">
+                      Crie quantos cards quiser, suba uma logo no lugar do nome principal, edite todos os textos, escolha o local e o tamanho de cada card.
+                    </p>
                   </div>
                 </div>
+
+                {(() => {
+                  const cards = getFooterContactCards(content.footer);
+                  const updateCards = (next: FooterContactCard[]) => {
+                    patch('footer', { contactCards: next });
+                  };
+                  const updateCardAt = (idx: number, partial: Partial<FooterContactCard>) => {
+                    updateCards(cards.map((c, i) => (i === idx ? { ...c, ...partial } : c)));
+                  };
+                  const moveCard = (idx: number, dir: -1 | 1) => {
+                    const target = idx + dir;
+                    if (target < 0 || target >= cards.length) return;
+                    const copy = [...cards];
+                    const [item] = copy.splice(idx, 1);
+                    copy.splice(target, 0, item);
+                    updateCards(copy);
+                  };
+
+                  return (
+                    <div className="grid gap-4">
+                      {cards.map((card, idx) => (
+                        <div
+                          key={card.id}
+                          className="grid gap-4 rounded-xl border border-[#0A1931]/15 bg-white p-4"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0A1931]/10 pb-2.5">
+                            <span className="font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931]">
+                              Card #{idx + 1} — {card.label || card.name || 'Sem título'}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => moveCard(idx, -1)}
+                                disabled={idx === 0}
+                                className="rounded border border-[#0A1931]/15 p-1.5 text-[#0A1931] hover:bg-[#F9F8F3] disabled:opacity-30"
+                                title="Mover para cima"
+                              >
+                                <ArrowUp size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveCard(idx, 1)}
+                                disabled={idx === cards.length - 1}
+                                className="rounded border border-[#0A1931]/15 p-1.5 text-[#0A1931] hover:bg-[#F9F8F3] disabled:opacity-30"
+                                title="Mover para baixo"
+                              >
+                                <ArrowDown size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateCards(cards.filter((_, i) => i !== idx));
+                                  notify('Card removido do rodapé.');
+                                }}
+                                className="inline-flex items-center gap-1 rounded border border-[#C02228]/30 bg-[#C02228]/10 px-2.5 py-1 text-xs font-semibold text-[#C02228] hover:bg-[#C02228] hover:text-white"
+                              >
+                                <Trash2 size={12} /> Excluir
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid gap-3 md:grid-cols-3">
+                            <TextInput
+                              label="Rótulo superior (opcional)"
+                              value={card.label}
+                              onChange={(v) => updateCardAt(idx, { label: v })}
+                              placeholder="Ex: Fale comigo"
+                            />
+                            <TextInput
+                              label="Nome / Título em destaque"
+                              value={card.name}
+                              onChange={(v) => updateCardAt(idx, { name: v })}
+                              placeholder="Ex: Vanessa Aguiar"
+                            />
+                            <TextInput
+                              label="Cargo / Subtítulo (opcional)"
+                              value={card.role}
+                              onChange={(v) => updateCardAt(idx, { role: v })}
+                              placeholder="Ex: Corretora de Seguros"
+                            />
+                          </div>
+
+                          <div className="grid gap-3 rounded-lg border border-[#0A1931]/10 bg-[#F9F8F3] p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <FieldLabel>Logo / Foto do Card (opcional — substitui o nome principal)</FieldLabel>
+                              {card.logoUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => updateCardAt(idx, { logoUrl: '' })}
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#C02228] hover:underline"
+                                >
+                                  <Trash2 size={12} /> Remover foto do card
+                                </button>
+                              )}
+                            </div>
+                            <ImageUploadField
+                              label="Subir foto ou logo (PNG, JPG, WEBP, SVG, etc.)"
+                              value={card.logoUrl || ''}
+                              contain
+                              onChange={(url) => updateCardAt(idx, { logoUrl: url })}
+                            />
+                            {card.logoUrl && (
+                              <div className="grid gap-3 md:grid-cols-2 md:items-center">
+                                <div>
+                                  <FieldLabel>{`Tamanho da logo no card (${card.logoSizePx || 56}px)`}</FieldLabel>
+                                  <input
+                                    type="range"
+                                    min={24}
+                                    max={140}
+                                    step={2}
+                                    value={card.logoSizePx || 56}
+                                    onChange={(e) =>
+                                      updateCardAt(idx, { logoSizePx: Number(e.target.value) })
+                                    }
+                                    className="w-full accent-[#C02228]"
+                                  />
+                                </div>
+                                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#0A1931]">
+                                  <input
+                                    type="checkbox"
+                                    checked={card.hideNameWhenLogo !== false}
+                                    onChange={(e) =>
+                                      updateCardAt(idx, { hideNameWhenLogo: e.target.checked })
+                                    }
+                                    className="h-4 w-4 accent-[#C02228]"
+                                  />
+                                  Ocultar o "Nome / Título em destaque" enquanto houver logo
+                                </label>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <TextInput
+                              label="Texto do botão (deixe vazio para ocultar botão)"
+                              value={card.buttonText}
+                              onChange={(v) => updateCardAt(idx, { buttonText: v })}
+                              placeholder="Ex: Abrir canal de atendimento"
+                            />
+                            <div>
+                              <FieldLabel>Ação ao clicar no botão</FieldLabel>
+                              <select
+                                value={card.action || 'modal'}
+                                onChange={(e) =>
+                                  updateCardAt(idx, {
+                                    action: e.target.value as FooterContactCard['action'],
+                                  })
+                                }
+                                className="w-full rounded-lg border border-[#0A1931]/15 bg-white px-3.5 py-2.5 text-sm text-[#0A1931]"
+                              >
+                                <option value="modal">Abrir janela de triagem rápida</option>
+                                <option value="whatsapp">Abrir WhatsApp principal com mensagem pronta</option>
+                                <option value="page">Ir para página /contato</option>
+                                <option value="url">Abrir link personalizado (URL externa)</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          {card.action === 'url' && (
+                            <TextInput
+                              label="Link personalizado do botão (URL)"
+                              value={card.actionUrl || ''}
+                              onChange={(v) => updateCardAt(idx, { actionUrl: v })}
+                              placeholder="https://..."
+                            />
+                          )}
+
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <div>
+                              <FieldLabel>Onde este card aparece no rodapé</FieldLabel>
+                              <select
+                                value={card.location || 'col4'}
+                                onChange={(e) =>
+                                  updateCardAt(idx, {
+                                    location: e.target.value as FooterCardLocation,
+                                  })
+                                }
+                                className="w-full rounded-lg border border-[#0A1931]/15 bg-white px-3.5 py-2.5 text-sm text-[#0A1931]"
+                              >
+                                <option value="col4">Coluna 4 — Direita (Padrão)</option>
+                                <option value="col1">Coluna 1 — Esquerda (Abaixo dos ícones)</option>
+                                <option value="col2">Coluna 2 — Navegue</option>
+                                <option value="col3">Coluna 3 — Proteção</option>
+                                <option value="top-row">Topo do rodapé (Acima das colunas)</option>
+                                <option value="bottom-row">Parte inferior (Acima do copyright)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <FieldLabel>Tamanho do card</FieldLabel>
+                              <select
+                                value={card.size || 'normal'}
+                                onChange={(e) =>
+                                  updateCardAt(idx, {
+                                    size: e.target.value as FooterCardSize,
+                                  })
+                                }
+                                className="w-full rounded-lg border border-[#0A1931]/15 bg-white px-3.5 py-2.5 text-sm text-[#0A1931]"
+                              >
+                                <option value="compact">Compacto (Pequeno)</option>
+                                <option value="normal">Padrão (Médio)</option>
+                                <option value="large">Grande (Destaque)</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newCard: FooterContactCard = {
+                            id: `fc-${Date.now()}`,
+                            label: 'Atendimento',
+                            name: 'Novo Card',
+                            logoUrl: '',
+                            logoSizePx: 56,
+                            hideNameWhenLogo: true,
+                            role: 'Fale com nossa equipe',
+                            buttonText: 'Entrar em contato',
+                            action: 'modal',
+                            actionUrl: '',
+                            location: 'col4',
+                            size: 'normal',
+                          };
+                          updateCards([...cards, newCard]);
+                          notify('Novo card adicionado ao rodapé!');
+                        }}
+                        className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#0A1931] px-4 py-2.5 font-ui text-xs font-bold text-[#F9F8F3] hover:bg-[#172e55]"
+                      >
+                        <Plus size={14} /> Adicionar novo card no rodapé
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
