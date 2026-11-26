@@ -113,6 +113,15 @@ export interface FooterNavLink {
   href: string;
 }
 
+export interface AboutExtraSection {
+  id: string;
+  imageUrl: string;
+  eyebrow?: string;
+  title?: string;
+  text?: string;
+  imagePosition?: 'left' | 'right';
+}
+
 export type FooterCardLocation = 'col1' | 'col2' | 'col3' | 'col4' | 'top-row' | 'bottom-row';
 export type FooterCardSize = 'compact' | 'normal' | 'large';
 
@@ -218,6 +227,7 @@ export interface SiteContent {
     essenceParagraph1: string;
     essenceParagraph2: string;
     pillars: { title: string; text: string }[];
+    extraSections?: AboutExtraSection[];
   };
   contactInfo: {
     brokerName: string;
@@ -674,6 +684,7 @@ export const defaultSiteContent: SiteContent = {
       { title: 'Transparência e Ética', text: 'Clareza em todas as etapas.' },
       { title: 'Suporte Humanizado', text: 'Estamos ao seu lado nos momentos difíceis.' },
     ],
+    extraSections: [],
   },
   contactInfo: {
     brokerName: 'Vanessa Aguiar',

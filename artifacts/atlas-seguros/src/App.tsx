@@ -1592,6 +1592,69 @@ function AboutPage() {
           </div>
         </section>
 
+        {(about.extraSections ?? []).filter((s) => s.imageUrl || s.title || s.text).length > 0 && (
+          <section className="container-atlas grid gap-16 pb-20 md:pb-28">
+            {(about.extraSections ?? [])
+              .filter((s) => s.imageUrl || s.title || s.text)
+              .map((sec) => {
+                const hasCopy = Boolean(sec.eyebrow || sec.title || sec.text);
+                if (!hasCopy && sec.imageUrl) {
+                  return (
+                    <div
+                      key={sec.id}
+                      className="mx-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-[#0A1931]/10 bg-[#E8E4D8]/40 shadow-md"
+                    >
+                      <img
+                        src={sec.imageUrl}
+                        alt={sec.title || 'Apresentação'}
+                        className="max-h-[540px] w-full object-cover"
+                      />
+                    </div>
+                  );
+                }
+
+                const imageFirst = (sec.imagePosition || 'left') === 'left';
+                return (
+                  <div
+                    key={sec.id}
+                    className="grid items-center gap-10 border-t border-[#0A1931]/10 pt-14 md:grid-cols-2 md:gap-14"
+                  >
+                    {sec.imageUrl && (
+                      <div
+                        className={`overflow-hidden rounded-2xl border border-[#0A1931]/10 bg-[#E8E4D8]/50 shadow-md ${
+                          imageFirst ? 'md:order-1' : 'md:order-2'
+                        }`}
+                      >
+                        <img
+                          src={sec.imageUrl}
+                          alt={sec.title || 'Apresentação'}
+                          className="h-[340px] w-full object-cover md:h-[420px]"
+                        />
+                      </div>
+                    )}
+                    <div
+                      className={`flex flex-col justify-center ${
+                        imageFirst ? 'md:order-2' : 'md:order-1'
+                      }`}
+                    >
+                      {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+                      {sec.title && (
+                        <h3 className="mt-4 font-display text-3xl leading-[1.08] text-[#0A1931] md:text-4xl">
+                          {sec.title}
+                        </h3>
+                      )}
+                      {sec.text && (
+                        <p className="mt-5 whitespace-pre-line text-base leading-8 text-[#222222]/75">
+                          {sec.text}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+          </section>
+        )}
+
         <Partners />
       </main>
     </Shell>
@@ -1646,60 +1709,69 @@ function InfoPage({ type }: { type: 'solutions' | 'insights' | 'contact' }) {
 function AttendantContactBlock({ att }: { att: AttendantItem }) {
   const msg = att.prefilledMessage ? `?text=${encodeURIComponent(att.prefilledMessage)}` : '';
   return (
-    <div>
-      <p className="font-script text-5xl text-[#D49A32]">{att.name}</p>
-      {att.role && (
-        <p className="mt-2 font-ui text-xs uppercase tracking-[.15em] text-[#222222]/55">
-          {att.role}
-        </p>
+    <div className={att.photoUrl ? 'flex flex-col gap-6 sm:flex-row sm:items-start' : ''}>
+      {att.photoUrl && (
+        <img
+          src={att.photoUrl}
+          alt={att.name}
+          className="h-28 w-28 shrink-0 rounded-2xl border border-[#0A1931]/10 object-cover shadow-md sm:h-36 sm:w-36"
+        />
       )}
-      <div className="mt-8 grid gap-4 text-sm text-[#222222]/70">
-        {(att.displayPhone || att.whatsappNumber) && (
-          <a
-            href={
-              att.whatsappNumber
-                ? `https://wa.me/${att.whatsappNumber}${msg}`
-                : `tel:${att.displayPhone}`
-            }
-            target={att.whatsappNumber ? '_blank' : undefined}
-            rel={att.whatsappNumber ? 'noreferrer' : undefined}
-            className="flex items-center gap-3 hover:text-[#C02228]"
-          >
-            <MessageCircle size={18} className="text-[#C02228]" />
-            <span>
-              {att.displayPhone || att.whatsappNumber}
-              {att.phoneLabel ? (
-                <span className="ml-2 text-xs text-[#222222]/45">({att.phoneLabel})</span>
-              ) : null}
+      <div>
+        <p className="font-script text-5xl text-[#D49A32]">{att.name}</p>
+        {att.role && (
+          <p className="mt-2 font-ui text-xs uppercase tracking-[.15em] text-[#222222]/55">
+            {att.role}
+          </p>
+        )}
+        <div className="mt-8 grid gap-4 text-sm text-[#222222]/70">
+          {(att.displayPhone || att.whatsappNumber) && (
+            <a
+              href={
+                att.whatsappNumber
+                  ? `https://wa.me/${att.whatsappNumber}${msg}`
+                  : `tel:${att.displayPhone}`
+              }
+              target={att.whatsappNumber ? '_blank' : undefined}
+              rel={att.whatsappNumber ? 'noreferrer' : undefined}
+              className="flex items-center gap-3 hover:text-[#C02228]"
+            >
+              <MessageCircle size={18} className="text-[#C02228]" />
+              <span>
+                {att.displayPhone || att.whatsappNumber}
+                {att.phoneLabel ? (
+                  <span className="ml-2 text-xs text-[#222222]/45">({att.phoneLabel})</span>
+                ) : null}
+              </span>
+            </a>
+          )}
+          {att.email && (
+            <a href={`mailto:${att.email}`} className="flex items-center gap-3 hover:text-[#C02228]">
+              <Mail size={18} className="text-[#C02228]" />
+              <span>
+                {att.email}
+                {att.emailLabel ? (
+                  <span className="ml-2 text-xs text-[#222222]/45">({att.emailLabel})</span>
+                ) : null}
+              </span>
+            </a>
+          )}
+          {att.socialHandle && (
+            <a
+              href={att.socialUrl || '#'}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 hover:text-[#C02228]"
+            >
+              <Instagram size={18} className="text-[#C02228]" /> {att.socialHandle}
+            </a>
+          )}
+          {att.businessHours && (
+            <span className="flex items-center gap-3">
+              <Clock3 size={18} className="text-[#C02228]" /> {att.businessHours}
             </span>
-          </a>
-        )}
-        {att.email && (
-          <a href={`mailto:${att.email}`} className="flex items-center gap-3 hover:text-[#C02228]">
-            <Mail size={18} className="text-[#C02228]" />
-            <span>
-              {att.email}
-              {att.emailLabel ? (
-                <span className="ml-2 text-xs text-[#222222]/45">({att.emailLabel})</span>
-              ) : null}
-            </span>
-          </a>
-        )}
-        {att.socialHandle && (
-          <a
-            href={att.socialUrl || '#'}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-3 hover:text-[#C02228]"
-          >
-            <Instagram size={18} className="text-[#C02228]" /> {att.socialHandle}
-          </a>
-        )}
-        {att.businessHours && (
-          <span className="flex items-center gap-3">
-            <Clock3 size={18} className="text-[#C02228]" /> {att.businessHours}
-          </span>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1723,14 +1795,22 @@ function ContactPanel() {
     <section className="container-atlas py-20 md:py-28">
       <div className="grid gap-12 md:grid-cols-2">
         <div className="grid content-start gap-12">
-          <div>
-            <p className="font-script text-5xl text-[#D49A32]">
-              {attendants[0]?.name || info.brokerName}
-            </p>
-            <p className="mt-2 font-ui text-xs uppercase tracking-[.15em] text-[#222222]/55">
-              {attendants[0]?.role || info.brokerRole}
-            </p>
-            <div className="mt-10 grid gap-4 text-sm text-[#222222]/70">
+          <div className={attendants[0]?.photoUrl ? 'flex flex-col gap-6 sm:flex-row sm:items-start' : ''}>
+            {attendants[0]?.photoUrl && (
+              <img
+                src={attendants[0].photoUrl}
+                alt={attendants[0].name || info.brokerName}
+                className="h-28 w-28 shrink-0 rounded-2xl border border-[#0A1931]/10 object-cover shadow-md sm:h-36 sm:w-36"
+              />
+            )}
+            <div>
+              <p className="font-script text-5xl text-[#D49A32]">
+                {attendants[0]?.name || info.brokerName}
+              </p>
+              <p className="mt-2 font-ui text-xs uppercase tracking-[.15em] text-[#222222]/55">
+                {attendants[0]?.role || info.brokerRole}
+              </p>
+              <div className="mt-10 grid gap-4 text-sm text-[#222222]/70">
               {info.phones.map((phone, idx) => (
                 <a
                   key={phone.id}
@@ -1793,6 +1873,7 @@ function ContactPanel() {
               <span className="flex items-center gap-3">
                 <Clock3 size={18} className="text-[#C02228]" /> {info.businessHours}
               </span>
+            </div>
             </div>
           </div>
 

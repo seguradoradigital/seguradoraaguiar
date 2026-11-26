@@ -25,6 +25,7 @@ import {
   getAttendants,
   getFooterContactCards,
   uploadOrReadImage,
+  type AboutExtraSection,
   type AttendantContactPosition,
   type AttendantItem,
   type FooterCardLocation,
@@ -975,6 +976,136 @@ export default function AdminPage() {
                 ))}
               </div>
             </SectionCard>
+
+            <SectionCard
+              title="Fotos & Apresentações Extras (Página /sobre)"
+              subtitle="Suba quantas fotos quiser abaixo dos textos principais. Opcionalmente, adicione um nome/título e texto ao lado da foto como apresentação."
+            >
+              {(() => {
+                const sections = content.aboutPage.extraSections || [];
+                const saveSections = (next: AboutExtraSection[]) =>
+                  patch('aboutPage', { extraSections: next });
+                const updateAt = (idx: number, partial: Partial<AboutExtraSection>) =>
+                  saveSections(sections.map((s, i) => (i === idx ? { ...s, ...partial } : s)));
+                const moveSection = (idx: number, dir: -1 | 1) => {
+                  const target = idx + dir;
+                  if (target < 0 || target >= sections.length) return;
+                  const copy = [...sections];
+                  const [item] = copy.splice(idx, 1);
+                  copy.splice(target, 0, item);
+                  saveSections(copy);
+                };
+
+                return (
+                  <div className="grid gap-4">
+                    {sections.map((sec, idx) => (
+                      <div
+                        key={sec.id}
+                        className="grid gap-4 rounded-xl border border-[#0A1931]/15 bg-[#F9F8F3] p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0A1931]/10 pb-2.5">
+                          <span className="font-ui text-xs font-bold uppercase tracking-[.12em] text-[#0A1931]">
+                            Bloco #{idx + 1} — {sec.title || 'Foto / Apresentação'}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => moveSection(idx, -1)}
+                              disabled={idx === 0}
+                              className="rounded border border-[#0A1931]/15 bg-white p-1.5 text-[#0A1931] hover:bg-[#E8E4D8] disabled:opacity-30"
+                              title="Mover para cima"
+                            >
+                              <ArrowUp size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveSection(idx, 1)}
+                              disabled={idx === sections.length - 1}
+                              className="rounded border border-[#0A1931]/15 bg-white p-1.5 text-[#0A1931] hover:bg-[#E8E4D8] disabled:opacity-30"
+                              title="Mover para baixo"
+                            >
+                              <ArrowDown size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                saveSections(sections.filter((_, i) => i !== idx));
+                                notify('Bloco removido!');
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-[#C02228]/30 bg-[#C02228]/10 px-2.5 py-1 text-xs font-semibold text-[#C02228] hover:bg-[#C02228] hover:text-white"
+                            >
+                              <Trash2 size={12} /> Excluir
+                            </button>
+                          </div>
+                        </div>
+
+                        <ImageUploadField
+                          label="Foto do bloco (PNG, JPG, WEBP, etc.)"
+                          value={sec.imageUrl}
+                          onChange={(url) => updateAt(idx, { imageUrl: url })}
+                        />
+
+                        <div className="grid gap-3 md:grid-cols-3">
+                          <TextInput
+                            label="Rótulo superior (opcional)"
+                            value={sec.eyebrow || ''}
+                            onChange={(v) => updateAt(idx, { eyebrow: v })}
+                            placeholder="Ex: Apresentação"
+                          />
+                          <TextInput
+                            label="Nome / Título (opcional)"
+                            value={sec.title || ''}
+                            onChange={(v) => updateAt(idx, { title: v })}
+                            placeholder="Ex: Sirlei Aguiar"
+                          />
+                          <div>
+                            <FieldLabel>Posição da foto</FieldLabel>
+                            <select
+                              value={sec.imagePosition || 'left'}
+                              onChange={(e) =>
+                                updateAt(idx, {
+                                  imagePosition: e.target.value as 'left' | 'right',
+                                })
+                              }
+                              className="w-full rounded-lg border border-[#0A1931]/15 bg-white px-3.5 py-2.5 text-sm text-[#0A1931]"
+                            >
+                              <option value="left">Foto à esquerda, texto à direita</option>
+                              <option value="right">Texto à esquerda, foto à direita</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <TextAreaInput
+                          label="Texto de apresentação (opcional — deixe vazio para exibir só a foto)"
+                          value={sec.text || ''}
+                          onChange={(v) => updateAt(idx, { text: v })}
+                          rows={3}
+                        />
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newSec: AboutExtraSection = {
+                          id: `about-sec-${Date.now()}`,
+                          imageUrl: '',
+                          eyebrow: 'Apresentação',
+                          title: '',
+                          text: '',
+                          imagePosition: 'left',
+                        };
+                        saveSections([...sections, newSec]);
+                        notify('Novo bloco adicionado à página Sobre!');
+                      }}
+                      className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#0A1931] px-4 py-2.5 font-ui text-xs font-bold text-[#F9F8F3] hover:bg-[#172e55]"
+                    >
+                      <Plus size={14} /> Adicionar foto / apresentação
+                    </button>
+                  </div>
+                );
+              })()}
+            </SectionCard>
           </>
         )}
 
@@ -1387,7 +1518,7 @@ export default function AdminPage() {
 
                         <div className="grid gap-2">
                           <div className="flex items-center justify-between">
-                            <FieldLabel>Foto da atendente (opcional — aparece na escolha do WhatsApp)</FieldLabel>
+                            <FieldLabel>Foto da atendente (opcional — aparece na página de Contatos e na escolha do WhatsApp)</FieldLabel>
                             {att.photoUrl && (
                               <button
                                 type="button"
