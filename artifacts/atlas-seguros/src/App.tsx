@@ -1105,7 +1105,7 @@ function Home() {
                 </p>
               </div>
             </div>
-            <div className="showcase-grid mt-12 grid grid-cols-3 gap-2 sm:gap-4 md:gap-6">
+            <div className="showcase-grid mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
               {content.products.map((p, i) => (
                 <FlipCard key={p.slug} product={p} index={i} />
               ))}
@@ -1153,7 +1153,7 @@ function FlipCard({ product, index }: { product: ProductContent; index: number }
   return (
     <div
       onClick={() => setFlipped((f) => !f)}
-      className="flip-card group cursor-pointer min-h-[16rem] sm:min-h-[22rem] md:min-h-[32rem]"
+      className="flip-card group cursor-pointer min-h-[26rem] sm:min-h-[28rem] md:min-h-[32rem]"
       data-testid={`card-service-${product.slug}`}
     >
       <div
@@ -1167,43 +1167,43 @@ function FlipCard({ product, index }: { product: ProductContent; index: number }
             className={`h-full w-full object-cover ${product.slug === 'moto' ? 'scale-[1.4] origin-top' : ''}`}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0A1931]/90 via-[#0A1931]/30 to-transparent" />
-          <div className="absolute bottom-3 left-3 right-3 text-left md:bottom-6 md:left-6 md:right-6">
-            <h3 className="font-display text-sm leading-tight text-[#F9F8F3] sm:text-xl md:text-3xl">
+          <div className="absolute bottom-5 left-5 right-5 text-left md:bottom-6 md:left-6 md:right-6">
+            <h3 className="font-display text-2xl leading-tight text-[#F9F8F3] md:text-3xl">
               {productTitle}
             </h3>
-            <p className="mt-1 font-ui text-[7px] font-bold uppercase tracking-[.1em] text-[#D49A32] md:mt-3 md:text-[10px] md:tracking-[.2em]">
+            <p className="mt-2 font-ui text-[10px] font-bold uppercase tracking-[.2em] text-[#D49A32] md:mt-3">
               {product.eyebrow}
             </p>
           </div>
         </div>
-        <div className="flip-card-back p-3 sm:p-5 md:p-7">
+        <div className="flip-card-back p-6 md:p-7">
           <div className="flex h-full flex-col overflow-hidden">
             <div className="flex shrink-0 items-center justify-between">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-[#F9F8F3]/10 text-[#F9F8F3] sm:h-8 sm:w-8 md:h-11 md:w-11">
-                <Icon className="h-3 w-3 sm:h-4 sm:w-4 md:h-[20px] md:w-[20px]" strokeWidth={1.5} />
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#F9F8F3]/10 text-[#F9F8F3] md:h-11 md:w-11">
+                <Icon className="h-[18px] w-[18px] md:h-[20px] md:w-[20px]" strokeWidth={1.5} />
               </span>
-              <span className="font-ui text-[8px] font-bold text-[#D49A32] sm:text-[10px] md:text-[12px]">
+              <span className="font-ui text-[11px] font-bold text-[#D49A32] md:text-[12px]">
                 0{index + 1}
               </span>
             </div>
-            <div className="mt-2 flex-1 overflow-y-auto pr-1 md:mt-4">
-              <h3 className="font-display text-sm leading-[1.1] text-[#F9F8F3] sm:text-xl md:text-[1.65rem]">
+            <div className="mt-4 flex-1 overflow-y-auto pr-1">
+              <h3 className="font-display text-2xl leading-[1.1] text-[#F9F8F3] md:text-[1.65rem]">
                 {productTitle}{' '}
                 {product.emphasis && (
                   <em className="text-[#D49A32] not-italic">{product.emphasis}</em>
                 )}
               </h3>
-              <p className="mt-1.5 text-[9px] leading-tight text-[#F9F8F3]/80 sm:mt-2 sm:text-[11px] md:mt-3 md:text-[13px] md:leading-relaxed">
+              <p className="mt-2.5 text-[13px] leading-relaxed text-[#F9F8F3]/80 md:mt-3">
                 {product.description}
               </p>
               {product.details && product.details.length > 0 && (
-                <div className="mt-2.5 grid gap-2 border-t border-[#F9F8F3]/10 pt-2.5 sm:mt-3 sm:pt-3">
+                <div className="mt-3 grid gap-2 border-t border-[#F9F8F3]/10 pt-3">
                   {product.details.map((det, idx) => (
-                    <div key={idx} className="rounded-lg bg-[#F9F8F3]/5 p-2 md:p-2.5">
-                      <p className="font-ui text-[8px] font-bold uppercase tracking-[.1em] text-[#D49A32] sm:text-[10px]">
+                    <div key={idx} className="rounded-lg bg-[#F9F8F3]/5 p-2.5">
+                      <p className="font-ui text-[10px] font-bold uppercase tracking-[.1em] text-[#D49A32]">
                         {det.title}
                       </p>
-                      <p className="mt-0.5 text-[8px] leading-snug text-[#F9F8F3]/75 sm:text-[10px] md:text-[11px]">
+                      <p className="mt-0.5 text-[11px] leading-snug text-[#F9F8F3]/75">
                         {det.text}
                       </p>
                     </div>
@@ -1211,15 +1211,15 @@ function FlipCard({ product, index }: { product: ProductContent; index: number }
                 </div>
               )}
               {product.bullets && product.bullets.length > 0 && (
-                <div className="mt-2.5 border-t border-[#F9F8F3]/10 pt-2.5 sm:mt-3 sm:pt-3">
-                  <p className="mb-1.5 font-ui text-[8px] font-bold uppercase tracking-[.12em] text-[#D49A32] sm:text-[9px]">
+                <div className="mt-3 border-t border-[#F9F8F3]/10 pt-3">
+                  <p className="mb-1.5 font-ui text-[9px] font-bold uppercase tracking-[.12em] text-[#D49A32]">
                     {content.productPageShared.coverageLabel}
                   </p>
                   <ul className="grid gap-1.5">
                     {product.bullets.map((bullet, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-1.5 text-[8px] leading-snug text-[#F9F8F3]/85 sm:text-[10px] md:text-[12px]"
+                        className="flex items-start gap-1.5 text-[12px] leading-snug text-[#F9F8F3]/85"
                       >
                         <Check className="mt-0.5 h-3 w-3 shrink-0 text-[#D49A32]" strokeWidth={2.5} />
                         <span>{bullet}</span>
