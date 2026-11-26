@@ -460,7 +460,7 @@ function Header({ onContact }: { onContact: () => void }) {
     <header className="atlas-header fixed left-0 right-0 top-0 z-50 border-b border-transparent">
       <div className="container-atlas flex min-h-[78px] py-2 items-center justify-between gap-6">
         <Logo light={darkHeader} large={!scrolled} />
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Navegação principal">
+        <nav className="ml-auto hidden items-center gap-6 lg:flex" aria-label="Navegação principal">
           <Link
             href="/"
             className={`inline-flex items-center leading-none nav-link font-ui text-[11px] font-bold uppercase tracking-[.13em] ${darkHeader ? 'text-[#F9F8F3]' : 'text-[#0A1931]'} ${location === '/' ? 'active' : ''}`}
