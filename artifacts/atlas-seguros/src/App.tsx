@@ -496,22 +496,14 @@ function Header({ onContact }: { onContact: () => void }) {
               ))}
             </div>
           </div>
-
-          <Link
-            href="/contato"
-            className={`nav-link font-ui text-[11px] font-bold uppercase tracking-[.13em] ${darkHeader ? 'text-[#F9F8F3]' : 'text-[#0A1931]'}`}
-            data-testid="link-contato"
-          >
-            {content.header.navContact}
-          </Link>
         </nav>
-        <button
-          onClick={onContact}
-          className="button-atlas hidden rounded-full bg-[#C02228] px-5 py-3 font-ui text-[11px] font-bold uppercase tracking-[.12em] text-[#F9F8F3] lg:block"
+        <Link
+          href="/contato"
+          className="button-atlas hidden rounded-full bg-[#C02228] px-5 py-3 font-ui text-[11px] font-bold uppercase tracking-[.12em] text-[#F9F8F3] lg:inline-flex lg:items-center"
           data-testid="button-header-contact"
         >
-          {content.header.ctaButton}
-        </button>
+          {content.header.navContact || 'Contato'}
+        </Link>
         <button
           onClick={() => setOpen(!open)}
           className={`grid h-10 w-10 place-items-center rounded-full border lg:hidden ${darkHeader ? 'border-[#F9F8F3]/30 text-[#F9F8F3]' : 'border-[#0A1931]/20 text-[#0A1931]'}`}
